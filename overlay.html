@@ -300,7 +300,10 @@ body:hover #btn-fullscreen { opacity: 1; }
     color: var(--color-equipo);
     margin-top: 6px;
 }
-#gol-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#gol-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; will-change: opacity; }
+/* La capa de gol solo existe mientras se ve (display: none el resto del tiempo):
+   así sus capas de composición no ocupan memoria con el overlay en reposo */
+#capa-gol, #gol-escena, #gol-texto, #gol-carta, #gol-carta-wrap, #gol-info { will-change: transform, opacity; }
 #gol-particulas { position: absolute; inset: 0; pointer-events: none; }
 
 /* Mixto: el vídeo de celebración va de fondo (desenfocado y oscurecido) y la animación encima */
@@ -432,11 +435,13 @@ body.modo-youtube #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidde
 <button id="btn-fullscreen" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg class="ico" aria-hidden="true"><use href="#i-pantalla-completa"/></svg></button>
 
 <script type="module">
-import { onEstadoActualizado, leerEstado, onComandoCrono, onConexionCambiada, solicitarEstado, publicarAviso } from './sync.js';
+import { iniciarSync, leerSeccion, onSeccion, onGol, onConexionCambiada, publicarAviso } from './sync.js';
 import { estadoReloj, formatoTiempo, formatoDescuento } from './reloj.js';
+import { resumenMarcador, normalizarMarcador } from './partido.js';
+import { cartaGrande, normalizarCarta } from './cartas.js';
 
 const SEPARADOR = '       ';
-const PANTALLA_KEY = 'marcador-pantalla-config';
+const EDAD_MAXIMA_GOL = 30000;   // un aviso de gol más viejo (p. ej. tras reconectar) no se celebra
 
 const fondoCover = document.getElementById('fondo-cover');
 const zonaYoutube = document.getElementById('zona-youtube');
@@ -454,12 +459,7 @@ const lblDescuento = document.getElementById('lbl-descuento');
 const videoEl = document.getElementById('video-gol');
 
 let ultimoEventoTs = 0;
-let pantallaConfig = null;
-
-try {
-    const guardada = localStorage.getItem(PANTALLA_KEY);
-    if (guardada) pantallaConfig = JSON.parse(guardada);
-} catch (e) {}
+let pantallaConfig = leerSeccion('pantalla');
 
 // ============================================================
 //  CRONÓMETRO LOCAL
@@ -467,27 +467,37 @@ try {
 let comandoCrono = null;
 let displayInterval = null;
 
+// Solo se toca el DOM cuando el texto cambia (una vez por segundo)
+const pintado = {};
+function ponerTexto(el, clave, texto) {
+    if (pintado[clave] === texto) return;
+    pintado[clave] = texto;
+    el.textContent = texto;
+}
+
 function refrescarReloj() {
     const { principal, descuento } = estadoReloj(comandoCrono);
-    lblTiempo.textContent = formatoTiempo(principal);
-    if (descuento !== null) {
-        lblDescuento.textContent = formatoDescuento(descuento);
-        zonaDescuento.classList.add('visible');
-    } else {
-        zonaDescuento.classList.remove('visible');
+    ponerTexto(lblTiempo, 'tiempo', formatoTiempo(principal));
+    if (descuento !== null) ponerTexto(lblDescuento, 'descuento', formatoDescuento(descuento));
+    if ((descuento !== null) !== pintado.hayDescuento) {
+        pintado.hayDescuento = descuento !== null;
+        zonaDescuento.classList.toggle('visible', descuento !== null);
     }
 }
 
 function aplicarComandoCrono(cmd) {
-    if (!cmd) return;
+    if (!cmd) {
+        comandoCrono = null;
+        if (displayInterval) { clearInterval(displayInterval); displayInterval = null; }
+        refrescarReloj();
+        return;
+    }
     comandoCrono = cmd;
     if (displayInterval) { clearInterval(displayInterval); displayInterval = null; }
     refrescarReloj();
-    if (cmd.config) lblParte.textContent = (cmd.config.parteActual || 1) + 'ª PARTE';
+    if (cmd.config) ponerTexto(lblParte, 'parte', (cmd.config.parteActual || 1) + 'ª PARTE');
     if (cmd.accion === 'arrancar') displayInterval = setInterval(refrescarReloj, 250);
 }
-
-onComandoCrono(aplicarComandoCrono);
 
 // ============================================================
 //  ESCALADO: fondo cover + UI escala uniforme
@@ -604,42 +614,44 @@ function gestionarScrollGoleadores(clipEl, listaEl, id) {
 }
 
 // ============================================================
-//  RENDERIZADO
+//  RENDERIZADO (cada sección por separado y solo si ha cambiado)
 // ============================================================
-function renderizar(estado) {
-    if (!estado) return;
+let goleadoresPintados = { local: null, visitante: null };
+let colorPintado = null;
 
-    const golesL = estado.golesLocal ?? 0;
-    const golesV = estado.golesVisitante ?? 0;
-    lblGolesLocal.textContent = golesL;
-    lblGolesVisitante.textContent = golesV;
-    if (estado.parte) lblParte.textContent = estado.parte;
-
-    actualizarEscudos(golesL, golesV);
-
-    renderizarGoleadores(listaLocal, estado.goleadoresLocal || [], 'local');
-    renderizarGoleadores(listaVisitante, estado.goleadoresVisitante || [], 'visitante');
-
-    const color = estado.colorMarcador || 'white';
-    document.querySelectorAll('.gol-numero, .gol-separador').forEach(el => el.style.color = color);
-
-    if (estado.golEvento) manejarGolEvento(estado.golEvento);
-
-    if (estado.pantalla) {
-        pantallaConfig = estado.pantalla;
-        localStorage.setItem(PANTALLA_KEY, JSON.stringify(pantallaConfig));
-        actualizarEscala();
+function aplicarMarcador(datos) {
+    const r = resumenMarcador(normalizarMarcador(datos));
+    ponerTexto(lblGolesLocal, 'golesL', String(r.golesLocal));
+    ponerTexto(lblGolesVisitante, 'golesV', String(r.golesVisitante));
+    actualizarEscudos(r.golesLocal, r.golesVisitante);
+    renderizarGoleadores(listaLocal, r.goleadoresLocal, 'local');
+    renderizarGoleadores(listaVisitante, r.goleadoresVisitante, 'visitante');
+    const color = (datos && datos.color) || 'white';
+    if (color !== colorPintado) {
+        colorPintado = color;
+        document.querySelectorAll('.gol-numero, .gol-separador').forEach(el => el.style.color = color);
     }
+}
 
-    if (estado.comandoCrono) aplicarComandoCrono(estado.comandoCrono);
+function aplicarPantalla(datos) {
+    pantallaConfig = datos || null;
+    actualizarEscala();
+}
 
-    if (estado.youtube) aplicarYouTube(estado.youtube);
-
-    precargarVideos(estado.videosPrecargar);
-    precargarCartas(estado.cartasPrecargar);
+function aplicarPlantilla(datos) {
+    const jugadores = (datos && datos.jugadores) || [];
+    const usaVideo = j => (j.celebracion === 'video' || j.celebracion === 'mixto') && j.videoCelebracion;
+    const videos = jugadores.filter(usaVideo).map(j => j.videoCelebracion);
+    if (datos && datos.videoDefault) videos.push(datos.videoDefault);
+    precargarVideos(videos);
+    precargarCartas(jugadores.map(j => j.carta));
 }
 
 function renderizarGoleadores(contenedor, lista, lado) {
+    // Si la lista es la misma no se toca (así no se reinicia el scroll)
+    const clave = JSON.stringify(lista);
+    if (goleadoresPintados[lado] === clave) return;
+    goleadoresPintados[lado] = clave;
     contenedor.innerHTML = '';
     lista.forEach(entry => {
         const div = document.createElement('div');
@@ -708,6 +720,7 @@ function detenerVideo() {
 function manejarGolEvento(ev) {
     if (!ev || !ev.ts || ev.ts <= ultimoEventoTs) return;
     ultimoEventoTs = ev.ts;
+    if (Date.now() - ev.ts > EDAD_MAXIMA_GOL) return;
     if (ev.cortar) { detenerTodo(); return; }
     detenerTodo();
     if (ev.enPropia) { animarGol(ev); return; }
@@ -827,7 +840,7 @@ function animarGol(ev, alTerminar) {
     golMinuto.textContent = ev.minuto || '';
     if (conCarta) {
         golCarta.onerror = () => capaGol.classList.remove('con-carta');
-        golCarta.src = ev.carta;
+        golCarta.src = cartaGrande(ev.carta);
     }
     capaGol.style.display = 'block';
 
@@ -924,7 +937,7 @@ function animarPropia(ev) {
     golMinuto.textContent = ev.minuto || '';
     if (conCarta) {
         golCarta.onerror = () => capaGol.classList.remove('con-carta');
-        golCarta.src = ev.carta;
+        golCarta.src = cartaGrande(ev.carta);
     }
     capaGol.style.display = 'block';
 
@@ -1064,34 +1077,63 @@ function detenerParticulas() {
 }
 
 // ============================================================
-//  PRECARGA DE CARTAS (al abrir el overlay y cuando llegan del panel)
+//  PRECARGA DE CARTAS: de una en una, con poca prioridad y
+//  cuando el overlay ya ha arrancado (así no compite con lo importante)
 // ============================================================
-const cartasPrecargadas = new Map();
+const cartasPrecargadas = new Map();   // url → Image (se guarda para que siga decodificada)
+const colaCartas = [];
+let cargandoCarta = false;
+let precargaActiva = false;
+
 function precargarCartas(urls) {
     (urls || []).forEach(url => {
-        if (!url || cartasPrecargadas.has(url)) return;
-        const img = new Image();
-        img.src = url;
-        if (img.decode) img.decode().catch(() => {});
-        cartasPrecargadas.set(url, img);
+        const grande = cartaGrande(normalizarCarta(url));
+        if (!grande || cartasPrecargadas.has(grande)) return;
+        cartasPrecargadas.set(grande, null);
+        colaCartas.push(grande);
     });
+    siguienteCarta();
 }
-fetch('jugadores.json')
-    .then(r => r.json())
-    .then(d => precargarCartas((d.jugadores || []).map(j => j.carta)))
-    .catch(() => {});
+
+function siguienteCarta() {
+    if (!precargaActiva || cargandoCarta || !colaCartas.length) return;
+    cargandoCarta = true;
+    const url = colaCartas.shift();
+    const img = new Image();
+    img.decoding = 'async';
+    try { img.fetchPriority = 'low'; } catch (e) {}
+    const fin = () => {
+        cartasPrecargadas.set(url, img);
+        cargandoCarta = false;
+        setTimeout(siguienteCarta, 100);
+    };
+    img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(fin); };
+    img.onerror = fin;
+    img.src = url;
+}
+
+function empezarPrecarga() {
+    precargaActiva = true;
+    // Si aún no hay plantilla sincronizada, se usan los jugadores del repo
+    if (!leerSeccion('plantilla')) {
+        fetch('jugadores.json').then(r => r.json()).then(d => {
+            precargarCartas((d.jugadores || []).map(j => j.carta));
+        }).catch(() => {});
+    }
+    siguienteCarta();
+}
+window.addEventListener('load', () => setTimeout(empezarPrecarga, 2000));
 
 // ============================================================
-//  PRECARGA DE VÍDEOS
+//  PRECARGA DE VÍDEOS: solo los metadatos (el vídeo se descarga al reproducirlo)
 // ============================================================
-const videosPrecargados = new Set();
+const videosPrecargados = new Map();
 function precargarVideos(urls) {
-    if (!urls) return;
-    urls.forEach(url => {
-        if (videosPrecargados.has(url)) return;
-        videosPrecargados.add(url);
+    (urls || []).forEach(url => {
+        if (!url || videosPrecargados.has(url)) return;
         const el = document.createElement('video');
-        el.preload = 'auto'; el.muted = true; el.src = url; el.load();
+        el.preload = 'metadata'; el.muted = true; el.src = url;
+        videosPrecargados.set(url, el);
     });
 }
 
@@ -1207,7 +1249,6 @@ onConexionCambiada((st) => {
     if (st === 'connected') {
         indicador.classList.add('conectado');
         indicadorTexto.textContent = 'Conectado';
-        solicitarEstado();
     } else {
         indicador.classList.remove('conectado');
         indicadorTexto.textContent = ({ connecting:'Conectando...', disconnected:'Desconectado', suspended:'Suspendido', closed:'Cerrado', failed:'Error' })[st] || st;
@@ -1217,11 +1258,23 @@ onConexionCambiada((st) => {
 // ============================================================
 //  INICIO
 // ============================================================
-const estadoInicial = leerEstado();
-if (estadoInicial && estadoInicial.golEvento) ultimoEventoTs = estadoInicial.golEvento.ts || 0;
-if (estadoInicial) renderizar(estadoInicial);
+// Primero se pinta la copia local; luego llega lo sincronizado (si es más nuevo)
+aplicarMarcador(leerSeccion('marcador'));
+aplicarComandoCrono(leerSeccion('crono'));
+aplicarPlantilla(leerSeccion('plantilla'));
+if (leerSeccion('youtube')) aplicarYouTube(leerSeccion('youtube'));
 
-onEstadoActualizado(renderizar);
+onSeccion('marcador', aplicarMarcador);
+onSeccion('pantalla', aplicarPantalla);
+onSeccion('plantilla', aplicarPlantilla);
+onSeccion('youtube', aplicarYouTube);
+onSeccion('crono', aplicarComandoCrono);
+onGol(manejarGolEvento);
+
+iniciarSync({ rol: 'overlay' });
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 </script>
 </body>
 </html>

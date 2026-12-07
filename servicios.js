@@ -94,6 +94,37 @@ export function guardarConfigCloudinary(config) {
     localStorage.setItem(CLOUDINARY_KEY, JSON.stringify({ nube: (config.nube || '').trim(), preset: (config.preset || '').trim() }));
 }
 
+// Reduce una imagen en el navegador antes de subirla (como mucho `alto` px de alto).
+// WebP con transparencia si el navegador sabe generarlo; si no (Safari), PNG.
+export async function reducirImagen(archivo, alto = 900) {
+    const url = URL.createObjectURL(archivo);
+    try {
+        const img = await new Promise((ok, ko) => {
+            const i = new Image();
+            i.onload = () => ok(i);
+            i.onerror = () => ko(new Error('no se puede leer la imagen'));
+            i.src = url;
+        });
+        if (img.naturalHeight <= alto && archivo.size < 400 * 1024) return archivo;   // ya es pequeña
+        const escala = Math.min(1, alto / img.naturalHeight);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * escala);
+        c.height = Math.round(img.naturalHeight * escala);
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        const aBlob = (tipo, q) => new Promise(ok => c.toBlob(ok, tipo, q));
+        let blob = await aBlob('image/webp', 0.88);
+        if (!blob || blob.type !== 'image/webp') blob = await aBlob('image/png');
+        if (!blob) return archivo;
+        const ext = blob.type === 'image/webp' ? 'webp' : 'png';
+        const nombre = (archivo.name || 'carta').replace(/\.[^.]+$/, '') + '.' + ext;
+        return new File([blob], nombre, { type: blob.type });
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
 // tipo: 'image' o 'video'. alProgresar(fraccion de 0 a 1). Devuelve la URL https del archivo subido.
 export function subirACloudinary(archivo, tipo, alProgresar) {
     const { nube, preset } = leerConfigCloudinary();

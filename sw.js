@@ -1,59 +1,89 @@
-const CACHE_NAME = 'marcador-v5';
+// ============================================================
+//  Service worker
+//  - assets/ (imágenes, cartas, sonidos, iconos): primero la caché y luego la red.
+//    Se guardan la primera vez que se usan. No cambian salvo que se suba otra
+//    versión: en ese caso, sube VERSION para que se vuelvan a descargar.
+//  - HTML, JS, jugadores.json: primero la red, pero si en 3 s no contesta
+//    se usa la copia en caché (y la red sigue actualizándola por detrás).
+// ============================================================
+const VERSION = 'marcador-v6';
+const CACHE_ASSETS = VERSION + '-assets';
+const CACHE_PAGINAS = VERSION + '-paginas';
+const ESPERA_RED = 3000;
 
-const ASSETS_TO_CACHE = [
-    './',
+const PAGINAS = [
     './index.html',
     './overlay.html',
     './sync.js',
+    './partido.js',
+    './cartas.js',
     './reloj.js',
     './servicios.js',
-    './assets/sonidos/bocina.mp3',
-    './assets/sonidos/pitido.mp3',
     './jugadores.json',
-    './manifest.json',
-    './assets/icons/icon-192.png',
-    './assets/icons/icon-512.png',
-    './assets/images/fondo.png',
-    './assets/images/caja_cronometro.png',
-    './assets/images/caja_parte.png',
-    './assets/images/caja_goleador_local.png',
-    './assets/images/caja_goleador_visitante.png',
-    './assets/images/escudo_local.png',
-    './assets/images/escudo_visitante.png'
+    './manifest.json'
 ];
 
 self.addEventListener('install', (e) => {
-    e.waitUntil(
-        caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(ASSETS_TO_CACHE))
-            .then(() => self.skipWaiting())
-    );
+    e.waitUntil((async () => {
+        // Las páginas, para poder abrir la app aunque la red falle
+        // (la caché HTTP del navegador evita descargarlas dos veces)
+        const paginas = await caches.open(CACHE_PAGINAS);
+        await Promise.all(PAGINAS.map(u => paginas.add(u).catch(() => {})));
+        await self.skipWaiting();
+    })());
 });
 
 self.addEventListener('activate', (e) => {
     e.waitUntil(
-        caches.keys().then(keys =>
-            Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-        ).then(() => self.clients.claim())
+        caches.keys()
+            .then(keys => Promise.all(keys.filter(k => k !== CACHE_ASSETS && k !== CACHE_PAGINAS).map(k => caches.delete(k))))
+            .then(() => self.clients.claim())
     );
 });
 
 self.addEventListener('fetch', (e) => {
     const url = new URL(e.request.url);
-
     if (url.origin !== location.origin || e.request.method !== 'GET') return;
-
-    // Primero la red (así todos los archivos son siempre de la misma versión);
-    // la caché solo se usa si no hay conexión.
-    e.respondWith(
-        fetch(e.request).then(resp => {
-            if (resp && resp.status === 200) {
-                const clone = resp.clone();
-                caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
-            }
-            return resp;
-        }).catch(() =>
-            caches.match(e.request).then(cached => cached || Response.error())
-        )
-    );
+    if (url.pathname.includes('/assets/')) e.respondWith(primeroCache(e.request));
+    else e.respondWith(primeroRed(e));
 });
+
+async function primeroCache(req) {
+    const cache = await caches.open(CACHE_ASSETS);
+    const guardada = await cache.match(req, { ignoreSearch: true });
+    if (guardada) return guardada;
+    const resp = await fetch(req);
+    if (resp && resp.status === 200) cache.put(req, resp.clone()).catch(() => {});
+    return resp;
+}
+
+async function primeroRed(e) {
+    const req = e.request;
+    const cache = await caches.open(CACHE_PAGINAS);
+    const deRed = fetch(req).then(resp => {
+        if (resp && resp.status === 200) cache.put(req, resp.clone()).catch(() => {});
+        return resp;
+    });
+    e.waitUntil(deRed.then(() => {}, () => {}));   // que termine de actualizar la caché aunque se conteste antes
+    const buscarEnCache = async () => {
+        const r = await cache.match(req, { ignoreSearch: true });
+        if (r) return r;
+        // "/" es la misma página que "index.html"
+        return new URL(req.url).pathname.endsWith('/') ? cache.match('./index.html') : null;
+    };
+
+    let temporizador;
+    const tardaDemasiado = new Promise(ok => { temporizador = setTimeout(ok, ESPERA_RED, 'tarde'); });
+    try {
+        const primero = await Promise.race([deRed, tardaDemasiado]);
+        if (primero !== 'tarde') return primero;
+        // La red va lenta: si hay copia se usa ya; si no, se sigue esperando
+        const guardada = await buscarEnCache();
+        return guardada || await deRed;
+    } catch (err) {
+        const guardada = await buscarEnCache();
+        return guardada || Response.error();
+    } finally {
+        clearTimeout(temporizador);
+    }
+}

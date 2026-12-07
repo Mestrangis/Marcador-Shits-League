@@ -66,6 +66,34 @@ body {
 #statusbar .status-tiempo { color: var(--yellow); font-weight: 700; font-variant-numeric: tabular-nums; }
 #statusbar .status-descuento { color: var(--orange); font-weight: 700; margin-left: 4px; font-variant-numeric: tabular-nums; }
 #statusbar .status-marcador { color: var(--white); font-weight: 700; }
+#statusbar .diagnostico { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); font-weight: 600; }
+#statusbar .diag { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+#statusbar .diag .punto { background: var(--red); }
+#statusbar .diag.ok .punto { background: var(--green); }
+#statusbar .diag.medio .punto { background: var(--yellow); }
+#statusbar .diag-ping { font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
+#statusbar .diag-ping.ok { color: var(--green); }
+#statusbar .diag-ping.medio { color: var(--yellow); }
+#statusbar .diag-ping.malo { color: var(--orange); }
+.aviso-barra {
+    display: none; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+    padding: 7px 14px; flex-shrink: 0;
+    font-size: 13px; font-weight: 700; text-align: center;
+    background: #3a2600; color: var(--orange); border-bottom: 1px solid rgba(255,145,0,.5);
+}
+.aviso-barra.visible { display: flex; }
+.aviso-barra.error { background: #3d0710; color: #ff8a9b; border-bottom-color: rgba(255,23,68,.6); }
+.aviso-barra button {
+    padding: 6px 12px; font-size: 12px;
+    background: var(--surface2); color: var(--white); border: 1px solid var(--border);
+}
+body.sincronizando #aviso-sync { display: flex; }
+body.sincronizando .tab-content { pointer-events: none; opacity: .4; }
+@media (max-width: 560px) {
+    #statusbar { padding: 5px 10px; }
+    #statusbar .diagnostico { gap: 8px; font-size: 11px; }
+    #statusbar .diag-ping { min-width: 44px; }
+}
 
 /* ====== TABS ====== */
 #tab-bar {
@@ -726,7 +754,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 }
 </style>
 </head>
-<body>
+<body class="sincronizando">
 
 <!-- ====== ICONOS (se definen una sola vez; se usan con <use href="#i-...">) ====== -->
 <svg id="iconos" xmlns="http://www.w3.org/2000/svg" style="display:none">
@@ -766,10 +794,20 @@ function icono(nombre) {
         <span id="monitor-tiempo" class="status-tiempo">00:00</span>
         <span id="monitor-descuento" class="status-descuento"></span>
     </div>
+    <div class="diagnostico" aria-label="Diagnóstico de conexión">
+        <span id="diag-ably" class="diag" title="Conexión de este panel con Ably"><span class="punto"></span><span class="t">Ably</span></span>
+        <span id="diag-overlay" class="diag" title="¿Hay un overlay conectado?"><span class="punto"></span><span class="t">Overlay</span></span>
+        <span id="diag-ping" class="diag-ping" title="Ida y vuelta de un mensaje hasta el overlay (cada 10 s)">— ms</span>
+    </div>
     <div>
         <span id="monitor-marcador" class="status-marcador">0 - 0</span>
     </div>
 </div>
+<div id="aviso-sync" class="aviso-barra" role="status">
+    <span id="aviso-sync-texto">Sincronizando…</span>
+    <button id="btn-sin-conexion" style="display:none">Usar sin conexión</button>
+</div>
+<div id="aviso-conexion" class="aviso-barra error" role="alert"></div>
 
 <!-- ====== TABS ====== -->
 <div id="tab-bar">
@@ -971,7 +1009,7 @@ function icono(nombre) {
                 </div>
                 <div class="campo">
                     <span class="campo-titulo">Carta</span>
-                    <input class="campo-texto" id="ed-carta" placeholder="assets/cartas/Nombre.png o una URL" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <input class="campo-texto" id="ed-carta" placeholder="assets/cartas/Nombre.webp o una URL" autocomplete="off" autocapitalize="off" spellcheck="false">
                     <div class="fila-botones">
                         <button id="ed-elegir-carta">Elegir de assets/cartas</button>
                         <button id="ed-subir-carta"><svg class="ico" aria-hidden="true"><use href="#i-subir"/></svg> Subir carta</button>
@@ -1030,9 +1068,18 @@ function icono(nombre) {
 <button id="aviso-sonido"><svg class="ico" aria-hidden="true"><use href="#i-altavoz"/></svg> Toca para activar el sonido</button>
 
 <script type="module">
-import { publicarEstado, leerEstado, onEstadoActualizado, publicarComandoCrono, onComandoCrono, onConexionCambiada, onSolicitudEstado, solicitarEstado, publicarSonido, onSonido, onAviso } from './sync.js';
+import { iniciarSync, leerSeccion, onSeccion, publicar, estaSincronizado, formaDeSincronizar, onSincronizado, sincronizarSinConexion, onConexionCambiada, publicarGol, publicarSonido, onSonido, onAviso, onPresencia, enviarPing, onLatencia } from './sync.js';
+import { nuevoId as nuevoIdGol, marcadorVacio, normalizarMarcador, resumenMarcador } from './partido.js';
+import { normalizarCarta, cartaMini, cartaGrande } from './cartas.js';
 import { segundosBrutos, estadoReloj, momentoFinParte, formatoTiempo, formatoDescuento } from './reloj.js';
-import { leerToken, guardarToken, borrarToken, listarCartas, guardarJugadoresEnRepo, leerConfigCloudinary, guardarConfigCloudinary, subirACloudinary } from './servicios.js';
+import { leerToken, guardarToken, borrarToken, listarCartas, guardarJugadoresEnRepo, leerConfigCloudinary, guardarConfigCloudinary, subirACloudinary, reducirImagen } from './servicios.js';
+
+// Nada cambia el partido hasta estar sincronizado (si no, se podría pisar el estado bueno)
+function puedeTocar() {
+    if (estaSincronizado()) return true;
+    mostrarToast('Sincronizando… espera un momento');
+    return false;
+}
 
 // ============================================================
 //  TABS
@@ -1043,6 +1090,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         btn.classList.add('active');
         document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'preparacion' && listaJugadoresPendiente) refrescarListaJugadores();
     });
 });
 
@@ -1148,26 +1196,75 @@ pedirWakeLock();
 
 // ============================================================
 //  CONFIGURACIÓN DE PANTALLA
+//  Mientras se arrastra se envía como mucho 8 veces por segundo, y siempre el
+//  valor final al soltar. Lo que llega de otros paneles no mueve el slider
+//  que se está arrastrando aquí.
 // ============================================================
-let pantallaConfig = { offsetX: 0, offsetY: 0, ancho: 0, alto: 0 };
+const PANTALLA_VACIA = { offsetX: 0, offsetY: 0, ancho: 0, alto: 0 };
+let pantallaConfig = { ...PANTALLA_VACIA, ...(leerSeccion('pantalla') || {}) };
 const sliderIds = ['pantalla-w', 'pantalla-h', 'pantalla-ox', 'pantalla-oy'];
 const sliderKeys = ['ancho', 'alto', 'offsetX', 'offsetY'];
+const arrastrando = new Set();
+const INTERVALO_PANTALLA = 125;
+let ultimoEnvioPantalla = 0;
+let temporizadorPantalla = null;
+
+function pintarSliders() {
+    sliderIds.forEach((id, i) => {
+        if (arrastrando.has(id)) return;
+        const v = pantallaConfig[sliderKeys[i]] || 0;
+        document.getElementById(id).value = v;
+        document.getElementById(id + '-val').textContent = v;
+    });
+}
+
+function enviarPantalla() {
+    clearTimeout(temporizadorPantalla); temporizadorPantalla = null;
+    ultimoEnvioPantalla = performance.now();
+    publicar('pantalla', { ...pantallaConfig });
+}
+
+function programarEnvioPantalla() {
+    if (temporizadorPantalla) return;
+    const espera = INTERVALO_PANTALLA - (performance.now() - ultimoEnvioPantalla);
+    if (espera <= 0) enviarPantalla();
+    else temporizadorPantalla = setTimeout(enviarPantalla, espera);
+}
 
 sliderIds.forEach((id, i) => {
     const slider = document.getElementById(id);
     const valSpan = document.getElementById(id + '-val');
+    const soltar = () => arrastrando.delete(id);
+    slider.addEventListener('pointerdown', () => arrastrando.add(id));
+    slider.addEventListener('touchstart', () => arrastrando.add(id), { passive: true });
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(ev => slider.addEventListener(ev, soltar));
     slider.addEventListener('input', () => {
+        if (!estaSincronizado()) { arrastrando.delete(id); pintarSliders(); return; }
         const v = Number(slider.value);
         valSpan.textContent = v;
         pantallaConfig[sliderKeys[i]] = v;
-        publicarEstadoCompleto();
+        programarEnvioPantalla();
+    });
+    // Al soltar: siempre el valor final
+    slider.addEventListener('change', () => {
+        arrastrando.delete(id);
+        if (!estaSincronizado()) { pintarSliders(); return; }
+        pantallaConfig[sliderKeys[i]] = Number(slider.value);
+        enviarPantalla();
     });
 });
 
+onSeccion('pantalla', (datos) => {
+    sliderKeys.forEach((k, i) => { if (!arrastrando.has(sliderIds[i])) pantallaConfig[k] = (datos && datos[k]) || 0; });
+    pintarSliders();
+});
+pintarSliders();
+
 document.getElementById('btn-restablecer-pantalla').addEventListener('click', () => {
-    pantallaConfig = { offsetX: 0, offsetY: 0, ancho: 0, alto: 0 };
-    sliderIds.forEach(id => { document.getElementById(id).value = 0; document.getElementById(id + '-val').textContent = '0'; });
-    publicarEstadoCompleto();
+    if (!puedeTocar()) return;
+    pantallaConfig = { ...PANTALLA_VACIA };
+    pintarSliders();
+    enviarPantalla();
 });
 
 // ============================================================
@@ -1198,7 +1295,7 @@ function normalizarJugador(j, origen) {
         equipo,
         equipoRepo: j.equipoRepo || (origen === 'repo' ? equipo : 'SIN_ASIGNAR'),
         videoCelebracion: j.videoCelebracion || null,
-        carta: j.carta || null,
+        carta: normalizarCarta(j.carta),
         celebracion: CELEBRACIONES.includes(j.celebracion) ? j.celebracion : 'animacion',
         origen: j.origen || origen || 'nuevo'
     };
@@ -1215,6 +1312,9 @@ function celebracionEfectiva(j) {
     return (j.celebracion === 'video' || j.celebracion === 'mixto') && j.videoCelebracion ? j.celebracion : 'animacion';
 }
 
+let jugadoresCargados = false;
+let reconciliado = false;
+
 async function cargarJugadores() {
     try {
         const resp = await fetch('jugadores.json', { cache: 'no-store' });
@@ -1223,8 +1323,55 @@ async function cargarJugadores() {
         jugadoresRepo = (data.jugadores || []).map(j => normalizarJugador(j, 'repo'));
     } catch (e) { console.error('Error cargando jugadores.json:', e); }
     repoSerArchivo = serializarRepo(jugadoresRepo);
-    referenciaRepo = repoSerArchivo;
-    jugadores = jugadoresRepo.map(j => ({ ...j }));
+    jugadoresCargados = true;
+    if (!leerSeccion('plantilla')) {
+        // Nadie ha cambiado la plantilla en este partido: la del repo
+        referenciaRepo = repoSerArchivo;
+        jugadores = jugadoresRepo.map(j => ({ ...j }));
+        jugadoresActualizadosDesdeFuera();
+    } else if (!referenciaRepo) referenciaRepo = repoSerArchivo;
+    intentarReconciliar();
+}
+
+// Las rutas antiguas de las cartas (.png) cuentan como las nuevas (.webp)
+function normalizarReferencia(ref) {
+    try { return JSON.stringify(JSON.parse(ref).map(f => { f[3] = normalizarCarta(f[3]); return f; })); }
+    catch (e) { return ref; }
+}
+
+function datosPlantilla() {
+    return { jugadores, referenciaRepo, guardadoTs, videoDefault: videoCelebracionDefault };
+}
+
+function publicarPlantilla() { publicar('plantilla', datosPlantilla()); }
+
+function aplicarPlantilla(datos) {
+    if (!datos) {
+        // No hay plantilla en el partido: la del repo
+        if (!jugadoresCargados) return;
+        jugadores = jugadoresRepo.map(j => ({ ...j }));
+        referenciaRepo = repoSerArchivo;
+        jugadoresActualizadosDesdeFuera();
+        return;
+    }
+    if (!Array.isArray(datos.jugadores)) return;
+    jugadores = datos.jugadores.map(j => normalizarJugador(j));
+    if (datos.referenciaRepo) referenciaRepo = normalizarReferencia(datos.referenciaRepo);
+    guardadoTs = Math.max(guardadoTs, datos.guardadoTs || 0);
+    jugadoresActualizadosDesdeFuera();
+}
+
+// Una vez sincronizado (por la red) y leído jugadores.json: si el archivo ha
+// cambiado y el partido no tiene cambios propios, se usa el archivo nuevo
+function intentarReconciliar() {
+    if (reconciliado || !jugadoresCargados || !estaSincronizado() || formaDeSincronizar() !== 'red') return;
+    reconciliado = true;
+    const antes = serializarRepo(jugadores) + '|' + referenciaRepo;
+    reconciliarConRepo();
+    if (serializarRepo(jugadores) + '|' + referenciaRepo !== antes) {
+        publicarPlantilla();
+        jugadoresActualizadosDesdeFuera();
+    }
 }
 
 // Si jugadores.json ha cambiado fuera del panel (a mano) y el partido no tiene
@@ -1251,70 +1398,26 @@ function restaurarPlantillaDelRepo() {
 // Cambia el nombre en los goleadores del partido actual (también "NOMBRE (PP)")
 function renombrarGoleador(viejo, nuevo) {
     const mapa = n => n === viejo ? nuevo : n === viejo + ' (PP)' ? nuevo + ' (PP)' : n;
-    [registroGolesLocal, registroGolesVisitante].forEach(reg => {
-        Object.keys(reg).forEach(k => {
-            const nk = mapa(k);
-            if (nk !== k) { reg[nk] = (reg[nk] || []).concat(reg[k]); delete reg[k]; }
-        });
+    let cambiado = false;
+    const goles = marcador.goles.map(g => {
+        const n = mapa(g.nombre);
+        if (n === g.nombre) return g;
+        cambiado = true;
+        return { ...g, nombre: n };
     });
-    historialLocal = historialLocal.map(mapa);
-    historialVisitante = historialVisitante.map(mapa);
-    ordenDisplayLocal = [...new Set(ordenDisplayLocal.map(mapa))];
-    ordenDisplayVisitante = [...new Set(ordenDisplayVisitante.map(mapa))];
-}
-
-// --- Miniaturas de las cartas (se generan una vez para no cargar los PNG grandes en el selector) ---
-const miniaturas = new Map();
-
-function generarMiniatura(url) {
-    if (miniaturas.has(url)) return Promise.resolve(miniaturas.get(url));
-    const p = new Promise(resolve => {
-        const img = new Image();
-        img.onload = () => {
-            const fin = (u) => { miniaturas.set(url, u); resolve(u); };
-            try {
-                const alto = 360;
-                const ancho = Math.round(img.naturalWidth * alto / img.naturalHeight);
-                const c = document.createElement('canvas');
-                c.width = ancho; c.height = alto;
-                c.getContext('2d').drawImage(img, 0, 0, ancho, alto);
-                c.toBlob(b => fin(b ? URL.createObjectURL(b) : url), 'image/png');
-            } catch (e) { fin(url); }   // p. ej. imagen externa sin CORS: se usa tal cual
-        };
-        img.onerror = () => { miniaturas.set(url, null); resolve(null); };
-        img.src = url;
-    });
-    miniaturas.set(url, p);
-    return p;
-}
-
-function urlMiniatura(url) {
-    const v = miniaturas.get(url);
-    if (v === null) return null;
-    return typeof v === 'string' ? v : url;
-}
-
-async function precargarMiniaturas() {
-    for (const j of jugadores) if (j.carta) await generarMiniatura(j.carta);
+    if (cambiado) { marcador = { ...marcador, goles }; marcadorCambiado(); }
 }
 
 // ============================================================
-//  ESTADO DEL PARTIDO
+//  ESTADO DEL PARTIDO (lista de goles: ver partido.js)
 // ============================================================
-let golesLocal = 0;
-let golesVisitante = 0;
-let registroGolesLocal = {};
-let registroGolesVisitante = {};
-let historialLocal = [];
-let historialVisitante = [];
-let ordenDisplayLocal = [];
-let ordenDisplayVisitante = [];
-let colorMarcador = 'white';
+let marcador = normalizarMarcador(leerSeccion('marcador'));
+let resumen = resumenMarcador(marcador);
 
 // ============================================================
 //  CRONÓMETRO (basado en comandos) + DESCUENTO
 // ============================================================
-let comandoCrono = null;
+let comandoCrono = leerSeccion('crono');
 let displayInterval = null;
 let timerBocinaFin = null;
 
@@ -1342,17 +1445,30 @@ function mostrarConfigEnInputs(c) {
     if (modoRadio) modoRadio.checked = true;
 }
 
+const elsReloj = {
+    monitor: document.getElementById('monitor-tiempo'),
+    monitorDesc: document.getElementById('monitor-descuento'),
+    tiempo: document.getElementById('partido-tiempo'),
+    desc: document.getElementById('partido-descuento'),
+    parte: document.getElementById('partido-parte')
+};
+let relojPintado = '';
+
+// Se llama 4 veces por segundo con el reloj en marcha, pero solo toca el DOM si algo cambia
 function refrescarDisplayReloj() {
     const { principal, descuento } = estadoReloj(comandoCrono);
     const t = formatoTiempo(principal);
     const d = descuento !== null ? formatoDescuento(descuento) : '';
-    document.getElementById('monitor-tiempo').textContent = t;
-    document.getElementById('monitor-descuento').textContent = d;
-    document.getElementById('partido-tiempo').textContent = t;
-    const elDesc = document.getElementById('partido-descuento');
-    elDesc.textContent = d;
-    elDesc.classList.toggle('visible', descuento !== null);
-    document.getElementById('partido-parte').textContent = (configActual().parteActual || 1) + 'ª PARTE';
+    const parte = (configActual().parteActual || 1) + 'ª PARTE';
+    const clave = t + '|' + d + '|' + parte;
+    if (clave === relojPintado) return;
+    relojPintado = clave;
+    elsReloj.monitor.textContent = t;
+    elsReloj.monitorDesc.textContent = d;
+    elsReloj.tiempo.textContent = t;
+    elsReloj.desc.textContent = d;
+    elsReloj.desc.classList.toggle('visible', descuento !== null);
+    elsReloj.parte.textContent = parte;
 }
 
 function actualizarBotonCrono() {
@@ -1388,20 +1504,22 @@ function iniciarDisplayLocal() {
 }
 
 function enviarComando(accion, segundosEnPausa, configOverride) {
+    if (!puedeTocar()) return;
     const config = configOverride || configActual();
     comandoCrono = { accion, tsReferencia: Date.now(), segundosEnPausa, config };
     iniciarDisplayLocal();
-    if (bootstrapCompleto) { publicarComandoCrono(comandoCrono); publicarEstadoCompleto(); }
+    publicar('crono', comandoCrono);
 }
 
 function aplicarComandoCronoLocal(cmd) {
-    if (!cmd) return;
+    if (!cmd) { comandoCrono = null; iniciarDisplayLocal(); return; }
     comandoCrono = cmd;
     mostrarConfigEnInputs(cmd.config);
     iniciarDisplayLocal();
 }
 
-onComandoCrono(aplicarComandoCronoLocal);
+onSeccion('crono', aplicarComandoCronoLocal);
+if (comandoCrono) aplicarComandoCronoLocal(comandoCrono); else iniciarDisplayLocal();
 
 // Botones crono PREPARACIÓN
 document.getElementById('btn-play').addEventListener('click', () => { if (!cronoCorriendo()) enviarComando('arrancar', segundosBrutos(comandoCrono)); });
@@ -1419,6 +1537,7 @@ document.getElementById('btn-toggle-crono').addEventListener('click', () => {
 document.getElementById('btn-fin-parte').addEventListener('click', () => {
     const c = configActual();
     const nuevaParte = (c.parteActual || 1) + 1;
+    if (!puedeTocar()) return;
     if (!confirm(`¿Terminar la ${c.parteActual || 1}ª parte y pasar a la ${nuevaParte}ª?`)) return;
     const duracion = c.duracionParte || Math.abs(c.limiteMinutos - c.minutoInicioRef) || 45;
     const nueva = { ...c, parteActual: nuevaParte, duracionParte: duracion };
@@ -1435,108 +1554,45 @@ document.getElementById('btn-fin-parte').addEventListener('click', () => {
 //  MONITORES
 // ============================================================
 function actualizarMonitorMarcador() {
-    document.getElementById('monitor-marcador').textContent = golesLocal + ' - ' + golesVisitante;
-    document.getElementById('partido-goles-local').textContent = golesLocal;
-    document.getElementById('partido-goles-visitante').textContent = golesVisitante;
+    document.getElementById('monitor-marcador').textContent = resumen.golesLocal + ' - ' + resumen.golesVisitante;
+    document.getElementById('partido-goles-local').textContent = resumen.golesLocal;
+    document.getElementById('partido-goles-visitante').textContent = resumen.golesVisitante;
 }
 
-// ============================================================
-//  PUBLICAR ESTADO
-// ============================================================
-let aplicandoRemoto = false;
-let bootstrapCompleto = false;
-let resolverBootstrap = null;
-
-function publicarEstadoCompleto(golEvento) {
-    if (aplicandoRemoto || !bootstrapCompleto) return;
-    const config = configActual();
-    const estado = {
-        golesLocal, golesVisitante,
-        parte: config.parteActual + 'ª PARTE', colorMarcador,
-        goleadoresLocal: ordenDisplayLocal.map(n => ({ nombre: n, minutos: registroGolesLocal[n] || [] })),
-        goleadoresVisitante: ordenDisplayVisitante.map(n => ({ nombre: n, minutos: registroGolesVisitante[n] || [] })),
-        comandoCrono, plantilla: jugadores, referenciaRepo, guardadoTs,
-        _panel: { golesLocal, golesVisitante, registroGolesLocal, registroGolesVisitante, historialLocal, historialVisitante, ordenDisplayLocal, ordenDisplayVisitante, colorMarcador }
-    };
-    if (golEvento !== undefined) estado.golEvento = golEvento;
-    estado.pantalla = pantallaConfig;
-    estado.youtube = youtube;
-    const videos = new Set();
-    if (videoCelebracionDefault) videos.add(videoCelebracionDefault);
-    jugadores.forEach(j => { if (j.videoCelebracion) videos.add(j.videoCelebracion); });
-    estado.videosPrecargar = [...videos];
-    estado.cartasPrecargar = [...new Set(jugadores.filter(j => j.carta).map(j => j.carta))];
-    publicarEstado(estado);
-}
-
-// ============================================================
-//  SINCRONIZACIÓN BIDIRECCIONAL
-// ============================================================
-function aplicarEstadoRemoto(estado) {
-    if (!estado) return;
-    aplicandoRemoto = true;
-
-    if (estado._panel) {
-        const p = estado._panel;
-        golesLocal = p.golesLocal; golesVisitante = p.golesVisitante;
-        registroGolesLocal = p.registroGolesLocal || {}; registroGolesVisitante = p.registroGolesVisitante || {};
-        historialLocal = p.historialLocal || []; historialVisitante = p.historialVisitante || [];
-        ordenDisplayLocal = p.ordenDisplayLocal || []; ordenDisplayVisitante = p.ordenDisplayVisitante || [];
-        colorMarcador = p.colorMarcador || 'white';
-        const colorRadio = document.querySelector(`input[name="color-marcador"][value="${colorMarcador}"]`);
-        if (colorRadio) colorRadio.checked = true;
-    }
-
-    if (estado.comandoCrono) aplicarComandoCronoLocal(estado.comandoCrono);
-    if (estado.plantilla) {
-        jugadores = estado.plantilla.map(j => normalizarJugador(j));
-        if (estado.referenciaRepo) referenciaRepo = estado.referenciaRepo;
-        guardadoTs = Math.max(guardadoTs, estado.guardadoTs || 0);
-    } else if (estado.asignaciones || estado.jugadoresDinamicos) {
-        // Estado de una versión anterior del panel
-        jugadores = [...jugadoresRepo.map(j => ({ ...j })), ...(estado.jugadoresDinamicos || []).map(j => normalizarJugador(j, 'nuevo'))];
-        if (estado.asignaciones) jugadores.forEach(j => { if (estado.asignaciones[j.nombreCorto] !== undefined) j.equipo = estado.asignaciones[j.nombreCorto]; });
-    }
-    if (estado.plantilla || estado.asignaciones) jugadoresActualizadosDesdeFuera();
-
-    if (estado.pantalla) {
-        pantallaConfig = estado.pantalla;
-        sliderIds.forEach((id, i) => { const v = pantallaConfig[sliderKeys[i]] || 0; document.getElementById(id).value = v; document.getElementById(id + '-val').textContent = v; });
-    }
-
-    if (estado.youtube) {
-        if (estado.youtube.url !== youtube.url || estado.youtube.activo !== youtube.activo) {
-            ytError = null;
-            const r = leerRecientes().find(x => x.url === estado.youtube.url);
-            ytTitulo = r ? r.titulo : null;
-        }
-        youtube = estado.youtube;
-        if (estado.youtube.url && !ytInput.value) ytInput.value = estado.youtube.url;
-        actualizarUIYouTube();
-    }
-
+// Cambio hecho en este panel: se pinta y se envía (solo la sección "marcador")
+function marcadorCambiado() {
+    resumen = resumenMarcador(marcador);
     actualizarMonitorMarcador();
-
-    if (modalGestion.classList.contains('visible')) { seleccionados.clear(); refrescarListasGestion(); }
-
-    aplicandoRemoto = false;
-    if (resolverBootstrap) resolverBootstrap();
+    publicar('marcador', marcador);
 }
 
-onEstadoActualizado(aplicarEstadoRemoto);
+function pintarColor() {
+    const colorRadio = document.querySelector(`input[name="color-marcador"][value="${marcador.color}"]`);
+    if (colorRadio) colorRadio.checked = true;
+}
+
+onSeccion('marcador', (datos) => {
+    marcador = normalizarMarcador(datos);
+    resumen = resumenMarcador(marcador);
+    actualizarMonitorMarcador();
+    pintarColor();
+});
+actualizarMonitorMarcador();
+pintarColor();
 
 // ============================================================
 //  COLOR DEL MARCADOR
 // ============================================================
+function ponerColor(color) {
+    if (!puedeTocar()) { pintarColor(); return; }
+    marcador = { ...marcador, color };
+    pintarColor();
+    marcadorCambiado();
+}
 document.querySelectorAll('input[name="color-marcador"]').forEach(radio => {
-    radio.addEventListener('change', () => { colorMarcador = radio.value; publicarEstadoCompleto(); });
+    radio.addEventListener('change', () => ponerColor(radio.value));
 });
-document.getElementById('btn-toggle-color').addEventListener('click', () => {
-    colorMarcador = colorMarcador === 'white' ? 'black' : 'white';
-    const radio = document.querySelector(`input[name="color-marcador"][value="${colorMarcador}"]`);
-    if (radio) radio.checked = true;
-    publicarEstadoCompleto();
-});
+document.getElementById('btn-toggle-color').addEventListener('click', () => ponerColor(marcador.color === 'white' ? 'black' : 'white'));
 
 // ============================================================
 //  LÓGICA DE GOLES
@@ -1557,25 +1613,14 @@ function obtenerMinutoGol() {
 }
 
 function agregarGol(esLocal, jugador) {
+    if (!puedeTocar()) return;
     const enPropia = (esLocal && jugador.equipo === 'VISITANTE') || (!esLocal && jugador.equipo === 'LOCAL');
     const nombreMostrar = jugador.nombreCorto + (enPropia ? ' (PP)' : '');
-
     const minuto = obtenerMinutoGol();
-    const registro = esLocal ? registroGolesLocal : registroGolesVisitante;
-    const historial = esLocal ? historialLocal : historialVisitante;
-    const orden = esLocal ? ordenDisplayLocal : ordenDisplayVisitante;
-
-    if (!registro[nombreMostrar]) registro[nombreMostrar] = [];
-    registro[nombreMostrar].push(minuto);
-    historial.push(nombreMostrar);
-    const idx = orden.indexOf(nombreMostrar);
-    if (idx !== -1) orden.splice(idx, 1);
-    orden.push(nombreMostrar);
-
-    if (esLocal) golesLocal++; else golesVisitante++;
-    actualizarMonitorMarcador();
-
-    publicarEstadoCompleto(crearEventoGol(jugador, esLocal, enPropia, minuto));
+    const gol = { id: nuevoIdGol(), lado: esLocal ? 'LOCAL' : 'VISITANTE', nombre: nombreMostrar, minuto, ts: Date.now() };
+    marcador = { ...marcador, goles: [...marcador.goles, gol] };
+    marcadorCambiado();
+    publicarGol(crearEventoGol(jugador, esLocal, enPropia, minuto));
     sonar('bocina');
 }
 
@@ -1588,40 +1633,28 @@ function crearEventoGol(jugador, esLocal, enPropia, minuto, prueba) {
         lado: esLocal ? 'LOCAL' : 'VISITANTE',
         enPropia: !!enPropia,
         video: jugador.videoCelebracion || null,
-        carta: jugador.carta || null,
+        carta: normalizarCarta(jugador.carta),
         celebracion: celebracionEfectiva(jugador),
         videoDefault: videoCelebracionDefault || null,
         prueba: !!prueba
     };
 }
 
+// Quita el último gol de ese equipo (queda apuntado como borrado para que no vuelva)
 function deshacerGol(esLocal) {
-    const registro = esLocal ? registroGolesLocal : registroGolesVisitante;
-    const historial = esLocal ? historialLocal : historialVisitante;
-    const orden = esLocal ? ordenDisplayLocal : ordenDisplayVisitante;
-
-    if (esLocal ? golesLocal <= 0 : golesVisitante <= 0) return;
-    if (historial.length === 0) return;
-    const nombre = historial.pop();
-
-    if (registro[nombre] && registro[nombre].length > 0) registro[nombre].pop();
-    const idx = orden.indexOf(nombre);
-    if (idx !== -1) orden.splice(idx, 1);
-    if (registro[nombre] && registro[nombre].length > 0) { orden.push(nombre); }
-    else { delete registro[nombre]; }
-
-    if (esLocal) golesLocal--; else golesVisitante--;
-    actualizarMonitorMarcador();
-    publicarEstadoCompleto();
+    if (!puedeTocar()) return;
+    const lado = esLocal ? 'LOCAL' : 'VISITANTE';
+    const delLado = marcador.goles.filter(g => g.lado === lado);
+    if (!delLado.length) return;
+    const ultimo = delLado[delLado.length - 1];
+    marcador = { ...marcador, goles: marcador.goles.filter(g => g !== ultimo), borrados: [...marcador.borrados, ultimo.id] };
+    marcadorCambiado();
 }
 
 function resetGoles() {
-    golesLocal = 0; golesVisitante = 0;
-    registroGolesLocal = {}; registroGolesVisitante = {};
-    historialLocal = []; historialVisitante = [];
-    ordenDisplayLocal = []; ordenDisplayVisitante = [];
-    actualizarMonitorMarcador();
-    publicarEstadoCompleto();
+    if (!puedeTocar()) return;
+    marcador = marcadorVacio(marcador.color);
+    marcadorCambiado();
 }
 
 document.getElementById('btn-undo-local').addEventListener('click', () => deshacerGol(true));
@@ -1629,14 +1662,13 @@ document.getElementById('btn-undo-visitante').addEventListener('click', () => de
 document.getElementById('btn-reset-goles').addEventListener('click', resetGoles);
 
 document.getElementById('btn-reset-partido').addEventListener('click', () => {
+    if (!puedeTocar()) return;
     if (!confirm('¿Seguro? Esto borra el marcador, los goleadores y los cambios de jugadores que no estén guardados en el repo.')) return;
-    golesLocal = 0; golesVisitante = 0;
-    registroGolesLocal = {}; registroGolesVisitante = {};
-    historialLocal = []; historialVisitante = [];
-    ordenDisplayLocal = []; ordenDisplayVisitante = [];
+    marcador = marcadorVacio(marcador.color);
+    marcadorCambiado();
     restaurarPlantillaDelRepo();
     jugadoresActualizadosDesdeFuera();
-    actualizarMonitorMarcador();
+    publicarPlantilla();
     enviarComando('configurar', 0, leerConfig());
 });
 
@@ -1655,15 +1687,21 @@ function elegirGoleador(j) {
     agregarGol(selectorEsLocal, j);
 }
 
+// Imagen de la miniatura; si no carga, el botón se queda sin carta
+function ponerMiniatura(btn, j) {
+    const mini = cartaMini(j.carta);
+    if (!mini) { btn.classList.add('sin-carta'); return; }
+    const img = document.createElement('img');
+    img.alt = ''; img.decoding = 'async';
+    img.onerror = () => { img.remove(); btn.classList.add('sin-carta'); };
+    img.src = mini;
+    btn.appendChild(img);
+}
+
 function crearBotonJugador(j) {
     const btn = document.createElement('button');
-    const mini = j.carta ? urlMiniatura(j.carta) : null;
-    btn.className = 'btn-jug ' + claseEquipo(j) + (mini ? '' : ' sin-carta');
-    if (mini) {
-        const img = document.createElement('img');
-        img.src = mini; img.alt = ''; img.decoding = 'async';
-        btn.appendChild(img);
-    }
+    btn.className = 'btn-jug ' + claseEquipo(j);
+    ponerMiniatura(btn, j);
     const nombre = document.createElement('span');
     nombre.className = 'nombre';
     nombre.textContent = j.nombreCorto;
@@ -1674,19 +1712,15 @@ function crearBotonJugador(j) {
 
 function crearChipJugador(j) {
     const btn = document.createElement('button');
-    const mini = j.carta ? urlMiniatura(j.carta) : null;
-    btn.className = 'btn-chip' + (mini ? '' : ' sin-carta');
-    if (mini) {
-        const img = document.createElement('img');
-        img.src = mini; img.alt = '';
-        btn.appendChild(img);
-    }
+    btn.className = 'btn-chip';
+    ponerMiniatura(btn, j);
     btn.appendChild(document.createTextNode(j.nombreCorto));
     btn.addEventListener('click', () => elegirGoleador(j));
     return btn;
 }
 
 function abrirSelector(esLocal) {
+    if (!estaSincronizado()) { puedeTocar(); return; }
     selectorEsLocal = esLocal;
     const propio = esLocal ? 'LOCAL' : 'VISITANTE';
     const rival = esLocal ? 'VISITANTE' : 'LOCAL';
@@ -1734,14 +1768,15 @@ document.getElementById('btn-cancelar-selector').addEventListener('click', () =>
 //  CORTAR ANIMACIÓN / VÍDEO
 // ============================================================
 document.getElementById('btn-cortar').addEventListener('click', () => {
-    publicarEstadoCompleto({ ts: Date.now(), cortar: true });
+    if (!puedeTocar()) return;
+    publicarGol({ ts: Date.now(), cortar: true });
 });
 
 // ============================================================
 //  YOUTUBE EN EL OVERLAY
 // ============================================================
 const YT_RECIENTES_KEY = 'marcador-youtube-recientes';
-let youtube = { activo: false, url: null, videoId: null, listId: null, ts: 0 };
+let youtube = leerSeccion('youtube') || { activo: false, url: null, videoId: null, listId: null, ts: 0 };
 let ytError = null;
 let ytTitulo = null;
 let toastTimer = null;
@@ -1836,6 +1871,7 @@ function actualizarUIYouTube() {
 }
 
 function mostrarYouTube(url) {
+    if (!puedeTocar()) return;
     const datos = parsearYouTube(url);
     if (!datos) {
         ytErrorEl.textContent = 'Ese enlace no es de un vídeo, directo o lista de YouTube.';
@@ -1853,16 +1889,28 @@ function mostrarYouTube(url) {
     ytTitulo = r ? r.titulo : null;
     anadirReciente(url);
     actualizarUIYouTube();
-    publicarEstadoCompleto();
+    publicar('youtube', youtube);
 }
 
 function volverAlMarcador() {
-    if (!youtube.activo) return;
+    if (!youtube.activo || !puedeTocar()) return;
     youtube = { ...youtube, activo: false, ts: Date.now() };
     ytError = null;
     actualizarUIYouTube();
-    publicarEstadoCompleto();
+    publicar('youtube', youtube);
 }
+
+onSeccion('youtube', (datos) => {
+    if (!datos) datos = { activo: false, url: null, videoId: null, listId: null, ts: 0 };
+    if (datos.url !== youtube.url || datos.activo !== youtube.activo) {
+        ytError = null;
+        const r = leerRecientes().find(x => x.url === datos.url);
+        ytTitulo = r ? r.titulo : null;
+    }
+    youtube = datos;
+    if (datos.url && !ytInput.value) ytInput.value = datos.url;
+    actualizarUIYouTube();
+});
 
 document.getElementById('btn-yt-mostrar').addEventListener('click', () => mostrarYouTube(ytInput.value));
 ytInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { ytInput.blur(); mostrarYouTube(ytInput.value); } });
@@ -1932,11 +1980,10 @@ function refrescarListasGestion() {
             btnDel.setAttribute('aria-label', 'Eliminar jugador');
             btnDel.addEventListener('click', (e) => {
                 e.stopPropagation();
+                if (!puedeTocar()) return;
                 jugadores = jugadores.filter(x => x !== j);
                 seleccionados.delete(j);
-                refrescarListasGestion();
-                refrescarListaJugadores();
-                publicarEstadoCompleto();
+                jugadoresCambiados();
             });
             li.appendChild(btnDel);
         }
@@ -1954,19 +2001,19 @@ dropZones.forEach(ul => {
         e.preventDefault(); ul.classList.remove('drag-over');
         const destino = ul.dataset.equipo;
         const j = jugadores[Number(e.dataTransfer.getData('text/plain'))];
-        if (!j) return;
+        if (!j || !puedeTocar()) return;
         if (seleccionados.has(j) && seleccionados.size > 1) seleccionados.forEach(p => { p.equipo = destino; });
         else j.equipo = destino;
-        seleccionados.clear(); refrescarListasGestion();
-        publicarEstadoCompleto();
+        seleccionados.clear();
+        jugadoresCambiados();
     });
 });
 
 function moverSeleccionados(destino) {
-    if (seleccionados.size === 0) return;
+    if (seleccionados.size === 0 || !puedeTocar()) return;
     seleccionados.forEach(j => { j.equipo = destino; });
-    seleccionados.clear(); refrescarListasGestion();
-    publicarEstadoCompleto();
+    seleccionados.clear();
+    jugadoresCambiados();
 }
 
 document.getElementById('btn-gestionar').addEventListener('click', () => { seleccionados.clear(); refrescarListasGestion(); modalGestion.classList.add('visible'); });
@@ -1985,21 +2032,30 @@ const repoEstadoEl = document.getElementById('repo-estado');
 const btnGuardarRepo = document.getElementById('btn-guardar-repo');
 const NOMBRE_CELEBRACION = { animacion: 'Animación', video: 'Vídeo', mixto: 'Mixto' };
 
-function miniaturaLista(url) {
-    const v = url ? miniaturas.get(url) : null;
-    return typeof v === 'string' ? v : null;
-}
+let listaJugadoresPendiente = true;
 
+// Solo se construye si PREPARACIÓN está a la vista; si no, al abrirla
 function refrescarListaJugadores() {
+    if (!document.getElementById('tab-preparacion').classList.contains('active')) {
+        listaJugadoresPendiente = true;
+        actualizarEstadoRepo();
+        return;
+    }
+    listaJugadoresPendiente = false;
     listaJugadoresEl.innerHTML = '';
     jugadores.forEach(j => {
         const b = document.createElement('button');
         b.className = 'fila-jugador';
         const mini = document.createElement('span');
-        const src = miniaturaLista(j.carta);
+        const src = cartaMini(j.carta);
         mini.className = 'mini' + (src ? '' : ' vacia');
-        if (src) { const img = document.createElement('img'); img.src = src; img.alt = ''; mini.appendChild(img); }
-        else if (j.carta) generarMiniatura(j.carta).then(u => { if (u) refrescarListaJugadores(); });
+        if (src) {
+            const img = document.createElement('img');
+            img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+            img.onerror = () => { img.remove(); mini.classList.add('vacia'); };
+            img.src = src;
+            mini.appendChild(img);
+        }
         const datos = document.createElement('span');
         datos.className = 'datos';
         const nombre = document.createElement('span');
@@ -2041,6 +2097,7 @@ function jugadoresActualizadosDesdeFuera() {
         else cerrarEditor();
     }
     if (modalGestion.classList.contains('visible')) { seleccionados.clear(); refrescarListasGestion(); }
+    if (modalSelector.classList.contains('visible')) abrirSelector(selectorEsLocal);
     refrescarListaJugadores();
 }
 
@@ -2048,7 +2105,7 @@ function jugadoresActualizadosDesdeFuera() {
 function jugadoresCambiados() {
     if (modalGestion.classList.contains('visible')) refrescarListasGestion();
     refrescarListaJugadores();
-    publicarEstadoCompleto();
+    publicarPlantilla();
 }
 
 function pedirToken() {
@@ -2060,6 +2117,7 @@ function pedirToken() {
 }
 
 async function guardarEnRepo() {
+    if (!puedeTocar()) return;
     if (!leerToken() && !pedirToken()) return;
     const textoBoton = btnGuardarRepo.innerHTML;
     btnGuardarRepo.disabled = true;
@@ -2154,7 +2212,8 @@ function pintarEditor() {
     document.getElementById('ed-nota-celebracion').textContent =
         j.celebracion !== 'animacion' && !j.videoCelebracion ? 'No tiene vídeo de celebración: se usará la animación.' : '';
     if (j.carta) {
-        if (edCartaImg.getAttribute('src') !== j.carta) edCartaImg.src = j.carta;
+        const src = cartaGrande(j.carta);
+        if (edCartaImg.getAttribute('src') !== src) edCartaImg.src = src;
         edCartaImg.style.display = ''; edCartaVacia.style.display = 'none';
     } else {
         edCartaImg.removeAttribute('src');
@@ -2183,6 +2242,7 @@ function validarNombreCorto(valor) {
 function aplicarCambio(cambio) {
     const j = editando;
     if (!j) return;
+    if (!editandoNuevo && !puedeTocar()) { pintarEditor(); return; }
     edError.textContent = '';
     if ('nombreCorto' in cambio) {
         const v = validarNombreCorto(cambio.nombreCorto);
@@ -2192,8 +2252,8 @@ function aplicarCambio(cambio) {
         cambio.nombreCorto = v.nombre;
         edCorto.value = v.nombre;
     }
+    if ('carta' in cambio) cambio.carta = normalizarCarta(cambio.carta);
     Object.assign(j, cambio);
-    if (j.carta) generarMiniatura(j.carta);
     pintarEditor();
     if (!editandoNuevo) jugadoresCambiados();
 }
@@ -2209,10 +2269,11 @@ document.getElementById('ed-quitar-carta').addEventListener('click', () => aplic
 document.getElementById('ed-anadir').addEventListener('click', () => {
     const v = validarNombreCorto(edCorto.value);
     if (v.error) { edError.textContent = v.error; edCorto.focus(); return; }
+    if (!puedeTocar()) return;
     const j = editando;
     j.nombreCorto = v.nombre;
     j.nombreCompleto = edCompleto.value.trim() || v.nombre.charAt(0) + v.nombre.slice(1).toLowerCase();
-    j.carta = edCarta.value.trim() || null;
+    j.carta = normalizarCarta(edCarta.value.trim() || null);
     j.videoCelebracion = edVideo.value.trim() || null;
     jugadores.push(j);
     editandoNuevo = false;
@@ -2224,6 +2285,7 @@ document.getElementById('ed-anadir').addEventListener('click', () => {
 
 document.getElementById('ed-quitar').addEventListener('click', () => {
     const j = editando;
+    if (!puedeTocar()) return;
     if (j.origen === 'repo' && !confirm(`¿Quitar a ${j.nombreCorto}? Está en jugadores.json: si luego guardas en el repo, desaparecerá también de allí.`)) return;
     jugadores = jugadores.filter(x => x !== j);
     seleccionados.delete(j);
@@ -2236,7 +2298,8 @@ document.getElementById('ed-cerrar').addEventListener('click', cerrarEditor);
 // Lanza su celebración en el overlay sin sumar ningún gol
 document.getElementById('ed-probar').addEventListener('click', () => {
     const j = editando;
-    publicarEstadoCompleto(crearEventoGol(j, j.equipo !== 'VISITANTE', false, obtenerMinutoGol(), true));
+    if (!puedeTocar()) return;
+    publicarGol(crearEventoGol(j, j.equipo !== 'VISITANTE', false, obtenerMinutoGol(), true));
     mostrarToast('Celebración de ' + j.nombreCorto + ' enviada al overlay', 'ok');
 });
 
@@ -2251,7 +2314,7 @@ document.getElementById('ed-elegir-carta').addEventListener('click', async () =>
         edGaleria.innerHTML = '';
         const m = document.createElement('div');
         m.className = 'mensaje';
-        m.textContent = 'No se ha podido listar assets/cartas (' + e.message + '). Pega la ruta en el campo de arriba, por ejemplo assets/cartas/Nombre.png, o una URL.';
+        m.textContent = 'No se ha podido listar assets/cartas (' + e.message + '). Pega la ruta en el campo de arriba, por ejemplo assets/cartas/Nombre.webp, o una URL.';
         edGaleria.appendChild(m);
         return;
     }
@@ -2260,13 +2323,13 @@ document.getElementById('ed-elegir-carta').addEventListener('click', async () =>
         const b = document.createElement('button');
         b.className = editando && editando.carta === c.ruta ? 'activo' : '';
         const img = document.createElement('img');
-        img.alt = '';
+        img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+        img.src = cartaMini(c.ruta);
         const nombre = document.createElement('span');
         nombre.textContent = c.nombre;
         b.append(img, nombre);
         b.addEventListener('click', () => { aplicarCambio({ carta: c.ruta }); edGaleria.classList.remove('visible'); });
         edGaleria.appendChild(b);
-        generarMiniatura(c.ruta).then(u => { if (u) img.src = u; });
     }
     if (!cartas.length) edGaleria.innerHTML = '<div class="mensaje">No hay imágenes en assets/cartas.</div>';
 });
@@ -2282,7 +2345,7 @@ function elegirArchivo(tipo, boton) {
 }
 
 edArchivo.addEventListener('change', async () => {
-    const archivo = edArchivo.files && edArchivo.files[0];
+    let archivo = edArchivo.files && edArchivo.files[0];
     if (!archivo || !subida || !editando) return;
     const { tipo, boton } = subida;
     const jugador = editando;
@@ -2290,6 +2353,8 @@ edArchivo.addEventListener('change', async () => {
     boton.disabled = true;
     edError.textContent = '';
     try {
+        // Las cartas se reducen aquí antes de subirlas (no hace falta subir 2 MB)
+        if (tipo === 'image') { boton.textContent = 'Reduciendo…'; archivo = await reducirImagen(archivo, 900); }
         const url = await subirACloudinary(archivo, tipo, f => { boton.textContent = 'Subiendo… ' + Math.round(f * 100) + ' %'; });
         if (editando === jugador) aplicarCambio(tipo === 'image' ? { carta: url } : { videoCelebracion: url });
         mostrarToast(tipo === 'image' ? 'Carta subida' : 'Vídeo subido', 'ok');
@@ -2305,44 +2370,100 @@ document.getElementById('ed-subir-carta').addEventListener('click', (e) => elegi
 document.getElementById('ed-subir-video').addEventListener('click', (e) => elegirArchivo('video', e.currentTarget));
 
 // ============================================================
-//  INDICADOR DE CONEXIÓN
+//  INDICADOR DE CONEXIÓN (diagnóstico)
+//  · Ably: conexión de este panel con el servidor
+//  · Overlay: si hay algún overlay conectado (presencia de Ably)
+//  · Ping: ida y vuelta de un mensaje que contesta el overlay, cada 10 s
 // ============================================================
 const statusbar = document.getElementById('statusbar');
+const diagAbly = document.getElementById('diag-ably');
+const diagOverlay = document.getElementById('diag-overlay');
+const diagPing = document.getElementById('diag-ping');
+const avisoConexion = document.getElementById('aviso-conexion');
+const TEXTO_ABLY = { connected: 'Ably', connecting: 'Conectando', disconnected: 'Sin conexión', suspended: 'Sin conexión', closed: 'Cerrado', failed: 'Error Ably' };
+
+let estadoAbly = null;
+let overlayPresente = false;
+let latencia = null;
+let ultimoPong = 0;
+let desdeConectado = 0;
 
 onConexionCambiada((st) => {
-    if (st === 'connected') { statusbar.classList.add('conectado'); solicitarEstado(); }
-    else { statusbar.classList.remove('conectado'); }
+    if (st === estadoAbly) return;
+    estadoAbly = st;
+    statusbar.classList.toggle('conectado', st === 'connected');
+    diagAbly.className = 'diag' + (st === 'connected' ? ' ok' : st === 'connecting' ? ' medio' : '');
+    diagAbly.querySelector('.t').textContent = TEXTO_ABLY[st] || st;
+    if (st === 'connected') { desdeConectado = performance.now(); setTimeout(enviarPing, 1000); }
+    actualizarAvisoConexion();
 });
 
-onSolicitudEstado(() => publicarEstadoCompleto());
+onPresencia((miembros) => {
+    overlayPresente = miembros.some(m => m.data && m.data.rol === 'overlay');
+    diagOverlay.classList.toggle('ok', overlayPresente);
+    actualizarAvisoConexion();
+});
 
-// ============================================================
-//  INICIO (bootstrap)
-// ============================================================
-async function iniciar() {
-    await cargarJugadores();
+onLatencia((ms) => {
+    latencia = ms;
+    ultimoPong = performance.now();
+    pintarPing();
+    actualizarAvisoConexion();
+});
 
-    const estadoLocal = leerEstado();
-    if (estadoLocal) aplicarEstadoRemoto(estadoLocal);
-
-    await new Promise(resolve => {
-        let resuelto = false;
-        resolverBootstrap = () => { if (!resuelto) { resuelto = true; resolve(); } };
-        setTimeout(resolverBootstrap, 2000);
-    });
-    resolverBootstrap = null;
-
-    reconciliarConRepo();
-    jugadoresActualizadosDesdeFuera();
-    bootstrapCompleto = true;
-
-    if (!comandoCrono && !estadoLocal) enviarComando('configurar', 0, leerConfig());
-    else publicarEstadoCompleto();
-
-    precargarMiniaturas().then(refrescarListaJugadores);
+function pintarPing() {
+    const reciente = latencia !== null && performance.now() - ultimoPong < 15000;
+    diagPing.textContent = reciente ? latencia + ' ms' : '— ms';
+    diagPing.className = 'diag-ping' + (!reciente ? '' : latencia < 400 ? ' ok' : latencia < 1500 ? ' medio' : ' malo');
 }
 
-iniciar();
+function actualizarAvisoConexion() {
+    let texto = '';
+    if (estadoAbly && estadoAbly !== 'connected' && estadoAbly !== 'connecting') {
+        texto = 'Este panel no tiene conexión con Ably: el problema es la red de este dispositivo.';
+    } else if (estadoAbly === 'connected') {
+        const ref = Math.max(ultimoPong, desdeConectado);
+        const sinRespuesta = (performance.now() - ref) / 1000;
+        if (sinRespuesta > 10 && ref) {
+            texto = overlayPresente
+                ? `El overlay no responde desde hace ${Math.round(sinRespuesta)} s (su red o el ordenador van mal).`
+                : 'No hay ningún overlay conectado.';
+        }
+    }
+    if (avisoConexion.textContent !== texto) avisoConexion.textContent = texto;
+    avisoConexion.classList.toggle('visible', !!texto);
+}
+
+setInterval(() => { if (!document.hidden) enviarPing(); }, 10000);
+setInterval(() => { if (!document.hidden) { pintarPing(); actualizarAvisoConexion(); } }, 2000);
+
+// ============================================================
+//  INICIO
+//  No se publica nada hasta estar sincronizado (ver sync.js). Mientras,
+//  se muestra "Sincronizando…" y los botones del partido no responden.
+// ============================================================
+onSeccion('plantilla', aplicarPlantilla);
+if (leerSeccion('plantilla')) aplicarPlantilla(leerSeccion('plantilla'));
+
+onSincronizado((como) => {
+    document.body.classList.remove('sincronizando');
+    if (como === 'local' && estadoAbly !== 'connected') mostrarToast('Sin conexión: se usa la copia de este dispositivo');
+    intentarReconciliar();
+    actualizarEstadoRepo();
+});
+
+// Si Ably no llega a conectar, se puede trabajar con la copia local
+setTimeout(() => {
+    if (estaSincronizado()) return;
+    document.getElementById('aviso-sync-texto').textContent = 'Sincronizando… (no hay conexión con Ably)';
+    document.getElementById('btn-sin-conexion').style.display = '';
+}, 10000);
+document.getElementById('btn-sin-conexion').addEventListener('click', () => {
+    if (confirm('¿Usar este panel sin conexión? Se trabajará con la copia guardada en este dispositivo y se enviará cuando vuelva la conexión.')) sincronizarSinConexion();
+});
+
+iniciarSync({ rol: 'panel' });
+cargarJugadores();
 </script>
 
 <!-- ====== INSTALL BANNER ====== -->
