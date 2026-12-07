@@ -205,6 +205,103 @@ body:hover #indicador-conexion { opacity: 1; }
 #btn-fullscreen:hover { background: rgba(255,255,255,0.3); }
 body:hover #btn-fullscreen { opacity: 1; }
 #btn-fullscreen .ico { width: 1em; height: 1em; fill: currentColor; }
+
+/* --- DESCUENTO (solo visible durante el tiempo añadido) --- */
+#zona-descuento {
+    position: absolute;
+    left: 1490px;
+    top: 140px;
+    display: none;
+}
+#zona-descuento.visible { display: block; animation: descuento-entra .4s ease-out; }
+@keyframes descuento-entra { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: none; } }
+#zona-descuento .caja { position: relative; display: flex; justify-content: center; align-items: center; }
+#zona-descuento img { width: 360px; height: auto; display: block; }
+#lbl-descuento {
+    position: absolute;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-weight: bold;
+    font-size: 58px;
+    color: #ffc400;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* --- ANIMACIÓN DE GOL --- */
+#capa-gol {
+    position: absolute;
+    top: 0; left: 0;
+    width: 1920px; height: 1080px;
+    z-index: 90;
+    display: none;
+    overflow: hidden;
+    --color-equipo: #00e676;
+    --glow-equipo: rgba(0,230,118,.6);
+}
+#capa-gol .gol-fondo {
+    position: absolute; inset: 0;
+    background:
+        radial-gradient(ellipse 60% 55% at 50% 42%, color-mix(in srgb, var(--color-equipo) 22%, transparent) 0%, transparent 70%),
+        rgba(0,0,0,.94);
+}
+#gol-escena { position: absolute; inset: 0; }
+#gol-texto {
+    position: absolute;
+    left: 0; right: 0; top: 130px;
+    text-align: center;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-weight: 900;
+    font-size: 580px;
+    line-height: 1;
+    letter-spacing: 24px;
+    color: var(--color-equipo);
+    text-shadow: 0 0 60px var(--glow-equipo), 0 0 140px var(--glow-equipo);
+}
+#gol-carta-wrap {
+    position: absolute;
+    left: 50%; top: 100px;
+    width: 568px; height: 650px;
+    margin-left: -284px;
+    display: none;
+}
+#capa-gol.con-carta #gol-carta-wrap { display: block; }
+#gol-carta {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 20px 50px rgba(0,0,0,.8));
+}
+#capa-gol.en-propia #gol-carta { filter: grayscale(1) brightness(.8) drop-shadow(0 20px 50px rgba(0,0,0,.8)); }
+#gol-info {
+    position: absolute;
+    left: 0; right: 0; top: 770px;
+    text-align: center;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.05;
+}
+#capa-gol:not(.con-carta) #gol-info { top: 740px; }
+#gol-pp {
+    display: none;
+    font-size: 42px;
+    letter-spacing: 10px;
+    color: #bdbdbd;
+    margin-bottom: 8px;
+}
+#capa-gol.en-propia #gol-pp { display: block; }
+#capa-gol.en-propia.con-carta #gol-info { top: 752px; }
+#gol-nombre {
+    font-size: 120px;
+    letter-spacing: 6px;
+    text-shadow: 0 0 30px var(--glow-equipo), 0 6px 20px rgba(0,0,0,.8);
+}
+#gol-minuto {
+    font-size: 66px;
+    color: var(--color-equipo);
+    margin-top: 6px;
+}
+#gol-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#gol-particulas { position: absolute; inset: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -218,6 +315,12 @@ body:hover #btn-fullscreen { opacity: 1; }
         <div class="caja">
             <img src="assets/images/caja_cronometro.png" alt="">
             <span id="lbl-tiempo">00:00</span>
+        </div>
+    </div>
+    <div id="zona-descuento">
+        <div class="caja">
+            <img src="assets/images/caja_parte.png" alt="">
+            <span id="lbl-descuento">+00:00</span>
         </div>
     </div>
     <div id="zona-parte">
@@ -249,6 +352,20 @@ body:hover #btn-fullscreen { opacity: 1; }
             </div>
         </div>
     </div>
+    <div id="capa-gol">
+        <div class="gol-fondo"></div>
+        <canvas id="gol-particulas" width="1920" height="1080"></canvas>
+        <div id="gol-escena">
+            <div id="gol-texto">GOL</div>
+            <div id="gol-carta-wrap"><img id="gol-carta" alt=""></div>
+            <div id="gol-info">
+                <div id="gol-pp">EN PROPIA PUERTA</div>
+                <div id="gol-nombre"></div>
+                <div id="gol-minuto"></div>
+            </div>
+        </div>
+        <div id="gol-flash"></div>
+    </div>
     <div id="capa-video">
         <video id="video-gol" playsinline></video>
     </div>
@@ -266,6 +383,7 @@ body:hover #btn-fullscreen { opacity: 1; }
 
 <script type="module">
 import { onEstadoActualizado, leerEstado, onComandoCrono, onConexionCambiada, solicitarEstado } from './sync.js';
+import { estadoReloj, formatoTiempo, formatoDescuento } from './reloj.js';
 
 const SEPARADOR = '       ';
 const PANTALLA_KEY = 'marcador-pantalla-config';
@@ -279,9 +397,11 @@ const lblGolesVisitante = document.getElementById('lbl-goles-visitante');
 const listaLocal = document.getElementById('lista-goleadores-local');
 const listaVisitante = document.getElementById('lista-goleadores-visitante');
 const capaVideo = document.getElementById('capa-video');
+const zonaDescuento = document.getElementById('zona-descuento');
+const lblDescuento = document.getElementById('lbl-descuento');
 const videoEl = document.getElementById('video-gol');
 
-let ultimoVideoTs = 0;
+let ultimoEventoTs = 0;
 let pantallaConfig = null;
 
 try {
@@ -295,25 +415,15 @@ try {
 let comandoCrono = null;
 let displayInterval = null;
 
-function calcularSegundos() {
-    if (!comandoCrono) return 0;
-    if (comandoCrono.accion === 'arrancar') {
-        const elapsed = (Date.now() - comandoCrono.tsReferencia) / 1000;
-        const c = comandoCrono.config;
-        if (c.esAscendente) return Math.min(Math.floor(comandoCrono.segundosEnPausa + elapsed), c.limiteMinutos * 60);
-        else return Math.max(Math.floor(comandoCrono.segundosEnPausa - elapsed), 0);
-    }
-    return comandoCrono.segundosEnPausa || 0;
-}
-
-function formatoTiempo(segs) {
-    const m = Math.floor(segs / 60);
-    const s = segs % 60;
-    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-}
-
 function refrescarReloj() {
-    lblTiempo.textContent = formatoTiempo(calcularSegundos());
+    const { principal, descuento } = estadoReloj(comandoCrono);
+    lblTiempo.textContent = formatoTiempo(principal);
+    if (descuento !== null) {
+        lblDescuento.textContent = formatoDescuento(descuento);
+        zonaDescuento.classList.add('visible');
+    } else {
+        zonaDescuento.classList.remove('visible');
+    }
 }
 
 function aplicarComandoCrono(cmd) {
@@ -322,7 +432,7 @@ function aplicarComandoCrono(cmd) {
     if (displayInterval) { clearInterval(displayInterval); displayInterval = null; }
     refrescarReloj();
     if (cmd.config) lblParte.textContent = (cmd.config.parteActual || 1) + 'ª PARTE';
-    if (cmd.accion === 'arrancar') displayInterval = setInterval(refrescarReloj, 1000);
+    if (cmd.accion === 'arrancar') displayInterval = setInterval(refrescarReloj, 250);
 }
 
 onComandoCrono(aplicarComandoCrono);
@@ -455,11 +565,7 @@ function renderizar(estado) {
     const color = estado.colorMarcador || 'white';
     document.querySelectorAll('.gol-numero, .gol-separador').forEach(el => el.style.color = color);
 
-    if (estado.videoEvento && estado.videoEvento.ts > ultimoVideoTs) {
-        ultimoVideoTs = estado.videoEvento.ts;
-        if (estado.videoEvento.url) reproducirVideo(estado.videoEvento.url);
-        else detenerVideo();
-    }
+    if (estado.golEvento) manejarGolEvento(estado.golEvento);
 
     if (estado.pantalla) {
         pantallaConfig = estado.pantalla;
@@ -470,6 +576,7 @@ function renderizar(estado) {
     if (estado.comandoCrono) aplicarComandoCrono(estado.comandoCrono);
 
     precargarVideos(estado.videosPrecargar);
+    precargarCartas(estado.cartasPrecargar);
 }
 
 function renderizarGoleadores(contenedor, lista, lado) {
@@ -493,14 +600,17 @@ function renderizarGoleadores(contenedor, lista, lado) {
 // ============================================================
 let fadeTimeout = null;
 
-function reproducirVideo(url) {
+function reproducirVideo(url, alFallar) {
     if (fadeTimeout) { clearTimeout(fadeTimeout); fadeTimeout = null; }
     videoEl.src = url;
     capaVideo.style.display = 'block';
     capaVideo.style.opacity = '0';
     capaVideo.style.transition = 'opacity 0.5s ease';
     videoEl.load();
-    videoEl.play().then(() => { capaVideo.style.opacity = '1'; }).catch(() => { capaVideo.style.display = 'none'; });
+    videoEl.play().then(() => { capaVideo.style.opacity = '1'; }).catch(() => {
+        capaVideo.style.display = 'none';
+        if (alFallar) alFallar();
+    });
     videoEl.onended = () => {
         capaVideo.style.transition = 'opacity 0.8s ease';
         capaVideo.style.opacity = '0';
@@ -513,6 +623,242 @@ function detenerVideo() {
     videoEl.pause(); videoEl.src = '';
     capaVideo.style.transition = 'none'; capaVideo.style.opacity = '0'; capaVideo.style.display = 'none';
 }
+
+// ============================================================
+//  EVENTOS DE GOL
+//  Orden: vídeo propio > animación con carta > vídeo por defecto > animación genérica
+// ============================================================
+function manejarGolEvento(ev) {
+    if (!ev || !ev.ts || ev.ts <= ultimoEventoTs) return;
+    ultimoEventoTs = ev.ts;
+    if (ev.cortar) { detenerTodo(); return; }
+    detenerTodo();
+    if (ev.video) reproducirVideo(ev.video, () => animarGol(ev));
+    else if (ev.carta) animarGol(ev);
+    else if (ev.videoDefault) reproducirVideo(ev.videoDefault, () => animarGol(ev));
+    else animarGol(ev);
+}
+
+function detenerTodo() {
+    detenerVideo();
+    detenerAnimacionGol();
+}
+
+// ============================================================
+//  ANIMACIÓN DE GOL (HTML/CSS/JS, ~5 s)
+// ============================================================
+const capaGol = document.getElementById('capa-gol');
+const golEscena = document.getElementById('gol-escena');
+const golTexto = document.getElementById('gol-texto');
+const golCartaWrap = document.getElementById('gol-carta-wrap');
+const golCarta = document.getElementById('gol-carta');
+const golInfo = document.getElementById('gol-info');
+const golNombre = document.getElementById('gol-nombre');
+const golMinuto = document.getElementById('gol-minuto');
+const golFlash = document.getElementById('gol-flash');
+const canvasParticulas = document.getElementById('gol-particulas');
+const ctxParticulas = canvasParticulas.getContext('2d');
+
+const COLORES_EQUIPO = {
+    LOCAL:     { principal: '#00e676', glow: 'rgba(0,230,118,.6)',   particulas: ['#00e676', '#69f0ae', '#b9f6ca', '#00c853', '#ffffff'] },
+    VISITANTE: { principal: '#e6e6e6', glow: 'rgba(255,255,255,.45)', particulas: ['#ffffff', '#e0e0e0', '#bdbdbd', '#9e9e9e', '#757575'] }
+};
+
+// Tres entradas distintas para la carta (se elige una al azar)
+const ENTRADAS_CARTA = [
+    { // girando desde abajo
+        keyframes: [
+            { transform: 'translateY(900px) rotate(-720deg) scale(.3)', opacity: 0 },
+            { opacity: 1, offset: .2 },
+            { transform: 'translateY(0) rotate(0deg) scale(1)', opacity: 1 }
+        ],
+        duracion: 750, easing: 'cubic-bezier(.3,.55,.55,1)'
+    },
+    { // cayendo desde arriba
+        keyframes: [
+            { transform: 'translateY(-1150px) scale(1.15)', opacity: 1 },
+            { transform: 'translateY(0) scale(1)', opacity: 1 }
+        ],
+        duracion: 600, easing: 'cubic-bezier(.55,0,.85,.75)'
+    },
+    { // volteándose en el sitio
+        keyframes: [
+            { transform: 'perspective(1800px) rotateY(1080deg) scale(.15)', opacity: 0 },
+            { opacity: 1, offset: .15 },
+            { transform: 'perspective(1800px) rotateY(0deg) scale(1)', opacity: 1 }
+        ],
+        duracion: 800, easing: 'cubic-bezier(.3,.5,.6,1)'
+    }
+];
+
+const DURACION_GOL = 5000;
+let animsGol = [];
+let timersGol = [];
+
+function anim(el, keyframes, opciones) {
+    const a = el.animate(keyframes, { fill: 'both', ...opciones });
+    animsGol.push(a);
+    return a;
+}
+function despues(ms, fn) { timersGol.push(setTimeout(fn, ms)); }
+
+function animarGol(ev) {
+    detenerAnimacionGol();
+    const col = COLORES_EQUIPO[ev.lado] || COLORES_EQUIPO.LOCAL;
+    const conCarta = !!ev.carta;
+    capaGol.style.setProperty('--color-equipo', col.principal);
+    capaGol.style.setProperty('--glow-equipo', col.glow);
+    capaGol.classList.toggle('con-carta', conCarta);
+    capaGol.classList.toggle('en-propia', !!ev.enPropia);
+    golNombre.textContent = ev.nombre || '';
+    golMinuto.textContent = ev.minuto || '';
+    if (conCarta) {
+        golCarta.onerror = () => capaGol.classList.remove('con-carta');
+        golCarta.src = ev.carta;
+    }
+    capaGol.style.display = 'block';
+
+    // 1. Fondo oscuro y "GOL" enorme detrás
+    anim(capaGol, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+    anim(golTexto, [
+        { transform: 'scale(1.7)', opacity: 0 },
+        { transform: 'scale(1)', opacity: conCarta ? .9 : 1 }
+    ], { duration: conCarta ? 500 : 450, easing: conCarta ? 'cubic-bezier(.2,.8,.2,1)' : 'cubic-bezier(.6,0,.9,.6)' });
+    anim(golInfo, [{ opacity: 0 }], { duration: 1 });
+
+    // 2. La carta entra y frena de golpe en el centro
+    let impacto = 450;
+    if (conCarta) {
+        const entrada = ENTRADAS_CARTA[Math.floor(Math.random() * ENTRADAS_CARTA.length)];
+        anim(golCarta, entrada.keyframes, { duration: entrada.duracion, delay: 250, easing: entrada.easing });
+        impacto = 250 + entrada.duracion;
+    }
+
+    despues(impacto, () => {
+        // Flash, temblor y golpe
+        anim(golFlash, [{ opacity: 0 }, { opacity: .85, offset: .12 }, { opacity: 0 }], { duration: 380, fill: 'none' });
+        anim(golEscena, [
+            { transform: 'translate(0,0)' }, { transform: 'translate(-18px,10px)' }, { transform: 'translate(16px,-12px)' },
+            { transform: 'translate(-12px,-6px)' }, { transform: 'translate(10px,8px)' }, { transform: 'translate(-5px,3px)' },
+            { transform: 'translate(0,0)' }
+        ], { duration: 450, easing: 'linear', fill: 'none' });
+        if (conCarta) {
+            anim(golCartaWrap, [
+                { transform: 'scale(1.06, .93)' }, { transform: 'scale(.98, 1.02)', offset: .5 }, { transform: 'scale(1)' }
+            ], { duration: 300, fill: 'none' });
+            anim(golCartaWrap, [{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }], {
+                duration: 1400, delay: 400, iterations: 2, direction: 'alternate', easing: 'ease-in-out', fill: 'none'
+            });
+        }
+        anim(golTexto, [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 400, fill: 'none', composite: 'add' });
+        lanzarParticulas(col.particulas, conCarta);
+    });
+
+    // 3. Nombre y minuto
+    despues(impacto + 200, () => {
+        anim(golInfo, [
+            { transform: 'translateY(60px)', opacity: 0 },
+            { transform: 'translateY(0)', opacity: 1 }
+        ], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+
+    // 4. Fundido de salida
+    despues(DURACION_GOL - 700, () => anim(capaGol, [{ opacity: 1 }, { opacity: 0 }], { duration: 700 }));
+    despues(DURACION_GOL, detenerAnimacionGol);
+}
+
+function detenerAnimacionGol() {
+    timersGol.forEach(clearTimeout); timersGol = [];
+    animsGol.forEach(a => a.cancel()); animsGol = [];
+    detenerParticulas();
+    capaGol.style.display = 'none';
+}
+
+// --- Partículas (canvas) ---
+let particulas = [];
+let rafParticulas = 0;
+let finEmision = 0;
+let ultimoFrame = 0;
+let coloresParticulas = [];
+
+function crearParticula(x, y, vx, vy, vida, tam) {
+    return {
+        x, y, vx, vy, vida, vidaMax: vida, tam,
+        color: coloresParticulas[Math.floor(Math.random() * coloresParticulas.length)],
+        rot: Math.random() * Math.PI, vrot: (Math.random() - .5) * 12,
+        tipo: Math.random() < .55 ? 'rect' : 'circulo'
+    };
+}
+
+function lanzarParticulas(colores, conCarta) {
+    coloresParticulas = colores;
+    const cx = 960, cy = conCarta ? 430 : 420;
+    // Explosión desde el centro
+    for (let i = 0; i < 170; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const vel = 350 + Math.random() * 1100;
+        particulas.push(crearParticula(cx, cy, Math.cos(ang) * vel, Math.sin(ang) * vel - 250, 1.2 + Math.random() * 1.2, 5 + Math.random() * 9));
+    }
+    finEmision = performance.now() + 3000;
+    ultimoFrame = 0;
+    if (!rafParticulas) rafParticulas = requestAnimationFrame(tickParticulas);
+}
+
+function tickParticulas(ahora) {
+    const dt = ultimoFrame ? Math.min((ahora - ultimoFrame) / 1000, .05) : 0.016;
+    ultimoFrame = ahora;
+    // Chispas que suben desde abajo mientras se ve el nombre
+    if (ahora < finEmision) {
+        const n = Math.random() < .5 ? 1 : 2;
+        for (let i = 0; i < n; i++) {
+            particulas.push(crearParticula(Math.random() * 1920, 1090, (Math.random() - .5) * 80, -(250 + Math.random() * 450), 1.6 + Math.random() * 1.2, 3 + Math.random() * 6));
+        }
+    }
+    ctxParticulas.clearRect(0, 0, 1920, 1080);
+    particulas = particulas.filter(p => (p.vida -= dt) > 0);
+    for (const p of particulas) {
+        p.vx *= 1 - 1.2 * dt;
+        p.vy = p.vy * (1 - 1.2 * dt) + 700 * dt * (p.vy < 0 && p.tam < 9 ? .25 : 1);
+        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vrot * dt;
+        ctxParticulas.globalAlpha = Math.min(1, p.vida / p.vidaMax * 1.6);
+        ctxParticulas.fillStyle = p.color;
+        if (p.tipo === 'rect') {
+            ctxParticulas.save();
+            ctxParticulas.translate(p.x, p.y); ctxParticulas.rotate(p.rot);
+            ctxParticulas.fillRect(-p.tam / 2, -p.tam / 4, p.tam, p.tam / 2);
+            ctxParticulas.restore();
+        } else {
+            ctxParticulas.beginPath(); ctxParticulas.arc(p.x, p.y, p.tam / 2.5, 0, Math.PI * 2); ctxParticulas.fill();
+        }
+    }
+    ctxParticulas.globalAlpha = 1;
+    if (particulas.length || ahora < finEmision) rafParticulas = requestAnimationFrame(tickParticulas);
+    else rafParticulas = 0;
+}
+
+function detenerParticulas() {
+    if (rafParticulas) cancelAnimationFrame(rafParticulas);
+    rafParticulas = 0; particulas = []; finEmision = 0;
+    ctxParticulas.clearRect(0, 0, 1920, 1080);
+}
+
+// ============================================================
+//  PRECARGA DE CARTAS (al abrir el overlay y cuando llegan del panel)
+// ============================================================
+const cartasPrecargadas = new Map();
+function precargarCartas(urls) {
+    (urls || []).forEach(url => {
+        if (!url || cartasPrecargadas.has(url)) return;
+        const img = new Image();
+        img.src = url;
+        if (img.decode) img.decode().catch(() => {});
+        cartasPrecargadas.set(url, img);
+    });
+}
+fetch('jugadores.json')
+    .then(r => r.json())
+    .then(d => precargarCartas((d.jugadores || []).map(j => j.carta)))
+    .catch(() => {});
 
 // ============================================================
 //  PRECARGA DE VÍDEOS
@@ -548,6 +894,7 @@ onConexionCambiada((st) => {
 //  INICIO
 // ============================================================
 const estadoInicial = leerEstado();
+if (estadoInicial && estadoInicial.golEvento) ultimoEventoTs = estadoInicial.golEvento.ts || 0;
 if (estadoInicial) renderizar(estadoInicial);
 
 onEstadoActualizado(renderizar);

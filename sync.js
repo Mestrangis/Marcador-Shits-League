@@ -10,6 +10,10 @@
 //    publicarComandoCrono(comando)
 //    onComandoCrono(callback)
 //
+//  API sonidos (solo los reproduce el panel):
+//    publicarSonido(nombre)
+//    onSonido(callback)
+//
 //  API conexión:
 //    onConexionCambiada(callback)
 //    solicitarEstado()
@@ -27,6 +31,7 @@ const estadoCallbacks = [];
 const conexionCallbacks = [];
 const solicitudCallbacks = [];
 const cronoCallbacks = [];
+const sonidoCallbacks = [];
 
 function cargarSDK() {
     return new Promise((resolve, reject) => {
@@ -63,6 +68,10 @@ const inicializado = (async () => {
             cronoCallbacks.forEach(cb => cb(msg.data));
         });
 
+        canal.subscribe('sonido', (msg) => {
+            sonidoCallbacks.forEach(cb => cb(msg.data));
+        });
+
         canal.subscribe('solicitar_estado', () => {
             solicitudCallbacks.forEach(cb => cb());
         });
@@ -96,6 +105,16 @@ export function publicarComandoCrono(comando) {
 
 export function onComandoCrono(callback) {
     cronoCallbacks.push(callback);
+}
+
+// --- Sonidos ---
+
+export function publicarSonido(nombre) {
+    if (canal) canal.publish('sonido', { nombre, ts: Date.now() }).catch(() => {});
+}
+
+export function onSonido(callback) {
+    sonidoCallbacks.push(callback);
 }
 
 // --- Conexión ---

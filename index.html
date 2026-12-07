@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Shits League — Panel</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1a0d">
@@ -21,9 +21,11 @@
     --green-glow: 0 0 12px rgba(0,230,118,.35);
     --red: #ff1744;
     --yellow: #ffd600;
+    --orange: #ff9100;
     --white: #f0f0f0;
     --muted: #6a8a6a;
     --radius: 10px;
+    --carta-ratio: 2106 / 2407;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -33,10 +35,15 @@ body {
     font-family: system-ui, -apple-system, sans-serif;
     background: var(--bg);
     color: var(--white);
-    min-height: 100%;
+    height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
     -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
 /* ====== STATUS BAR (siempre visible) ====== */
@@ -44,23 +51,21 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 6px 14px;
+    padding: 5px 14px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     font-size: 13px;
     flex-shrink: 0;
 }
-#statusbar .conexion {
-    display: flex; align-items: center; gap: 5px;
-}
+#statusbar .conexion { display: flex; align-items: center; gap: 5px; }
 #statusbar .punto {
     width: 7px; height: 7px; border-radius: 50%;
     background: var(--red); flex-shrink: 0;
 }
 #statusbar.conectado .punto { background: var(--green); }
-#statusbar .status-tiempo { color: var(--yellow); font-weight: 700; }
+#statusbar .status-tiempo { color: var(--yellow); font-weight: 700; font-variant-numeric: tabular-nums; }
+#statusbar .status-descuento { color: var(--orange); font-weight: 700; margin-left: 4px; font-variant-numeric: tabular-nums; }
 #statusbar .status-marcador { color: var(--white); font-weight: 700; }
-#statusbar .sep { color: var(--muted); margin: 0 6px; }
 
 /* ====== TABS ====== */
 #tab-bar {
@@ -71,8 +76,7 @@ body {
 }
 .tab-btn {
     flex: 1;
-    padding: 14px 0;
-    text-align: center;
+    padding: 11px 0;
     font-size: 14px;
     font-weight: 800;
     letter-spacing: 1.5px;
@@ -81,16 +85,12 @@ body {
     color: var(--muted);
     border: none;
     border-bottom: 3px solid transparent;
-    cursor: pointer;
-    transition: all .2s;
+    transition: color .2s, border-color .2s;
     border-radius: 0;
 }
-.tab-btn.active {
-    color: var(--green);
-    border-bottom-color: var(--green);
-}
+.tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
 
-.tab-content { display: none; flex: 1; overflow-y: auto; }
+.tab-content { display: none; flex: 1; min-height: 0; }
 .tab-content.active { display: flex; flex-direction: column; }
 
 /* ====== UTILITIES ====== */
@@ -100,6 +100,7 @@ button {
     display: inline-flex; align-items: center; justify-content: center; gap: .4em;
     transition: transform .1s, opacity .15s;
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 button:active { transform: scale(.96); }
 
@@ -144,114 +145,160 @@ input[type="range"] { accent-color: var(--green); height: 6px; flex: 1; }
 input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
 
 /* ============================================
-   PESTAÑA: PARTIDO
+   PESTAÑA: PARTIDO (pensada para iPad en horizontal)
    ============================================ */
+#tab-partido.active {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+    overflow: hidden;
+}
 
-/* --- Reloj grande --- */
-.partido-crono {
+/* --- Cabecera: parte, reloj, descuento y pausa --- */
+.p-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+}
+.p-reloj {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 16px 12px 10px;
-    gap: 8px;
+    line-height: 1;
 }
+#partido-parte {
+    font-size: clamp(12px, 2vh, 16px);
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+.p-reloj-fila { display: flex; align-items: baseline; gap: 14px; }
 #partido-tiempo {
-    font-size: 56px;
+    font-size: clamp(48px, 11vh, 104px);
     font-weight: 900;
     color: var(--yellow);
     letter-spacing: 2px;
-    line-height: 1;
+    font-variant-numeric: tabular-nums;
 }
+#partido-descuento {
+    display: none;
+    font-size: clamp(28px, 6.5vh, 60px);
+    font-weight: 900;
+    color: var(--orange);
+    font-variant-numeric: tabular-nums;
+}
+#partido-descuento.visible { display: inline; }
 #btn-toggle-crono {
-    width: 100%;
-    max-width: 280px;
-    padding: 14px;
-    font-size: 18px;
+    height: clamp(56px, 10vh, 84px);
+    min-width: 210px;
+    padding: 0 28px;
+    font-size: clamp(18px, 3vh, 26px);
     background: var(--green);
     color: #000;
     border-radius: 50px;
     letter-spacing: 1px;
 }
-#btn-toggle-crono.corriendo {
-    background: var(--yellow);
-    color: #000;
-}
+#btn-toggle-crono.corriendo { background: var(--yellow); }
 
-/* --- Marcador grande --- */
-.partido-marcador {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    padding: 6px 12px 12px;
+/* --- Botones de gol enormes --- */
+.p-goles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    min-height: 0;
 }
-.partido-gol {
-    font-size: 72px;
+.btn-gol {
+    position: relative;
+    flex-direction: column;
+    gap: 0;
+    border-radius: 22px;
+    min-height: 0;
+    overflow: hidden;
+    color: #fff;
+}
+.btn-gol.local {
+    background: linear-gradient(160deg, #00b85c 0%, #00803f 60%, #005a2c 100%);
+    border: 3px solid var(--green);
+    box-shadow: 0 0 24px rgba(0,230,118,.25);
+}
+.btn-gol.visitante {
+    background: linear-gradient(160deg, #2a2a2a 0%, #141414 60%, #050505 100%);
+    border: 3px solid #6a6a6a;
+}
+.btn-gol .gol-equipo {
+    font-size: clamp(16px, 3.2vh, 28px);
     font-weight: 900;
-    color: var(--white);
-    min-width: 60px;
-    text-align: center;
-    line-height: 1;
+    letter-spacing: 6px;
+    opacity: .9;
 }
-.partido-sep {
-    font-size: 40px;
-    color: var(--muted);
-    font-weight: 300;
+.btn-gol .gol-num {
+    font-size: min(30vh, 24vw);
+    font-weight: 900;
+    line-height: .95;
+    font-variant-numeric: tabular-nums;
 }
-
-/* --- Botones GOL grandes --- */
-.partido-goles {
-    display: flex;
-    gap: 10px;
-    padding: 4px 12px 0;
-}
-.btn-gol-grande {
-    flex: 1;
-    padding: 22px 10px;
-    font-size: 17px;
-    letter-spacing: .5px;
-    border-radius: 14px;
-    text-align: center;
-    min-height: 70px;
-}
-.btn-gol-grande.local {
-    background: linear-gradient(135deg, var(--green-dim), #0a3a0a);
-    color: var(--green);
-    border: 2px solid var(--green);
-    box-shadow: var(--green-glow);
-}
-.btn-gol-grande.visitante {
-    background: linear-gradient(135deg, #1a1a1a, #0a0a0a);
-    color: var(--white);
-    border: 2px solid #555;
+.btn-gol .gol-accion {
+    display: inline-flex; align-items: center; gap: .4em;
+    font-size: clamp(16px, 3vh, 26px);
+    font-weight: 900;
+    letter-spacing: 3px;
+    padding: 6px 18px;
+    border-radius: 40px;
+    background: rgba(0,0,0,.25);
 }
 
-/* --- Acciones secundarias --- */
-.partido-secundario {
-    display: flex;
-    gap: 6px;
-    padding: 10px 12px 16px;
-    flex-wrap: wrap;
-    justify-content: center;
+/* --- Fila de acciones --- */
+.p-acciones {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
 }
-.btn-sec {
-    padding: 10px 12px;
-    font-size: 12px;
+.btn-accion {
+    flex-direction: column;
+    gap: 4px;
+    height: clamp(58px, 9.5vh, 78px);
+    padding: 4px;
+    font-size: clamp(11px, 1.6vh, 14px);
+    line-height: 1.1;
+    text-align: center;
     background: var(--surface2);
-    color: var(--muted);
+    color: var(--white);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    flex: 1;
-    min-width: 70px;
-    text-align: center;
+    border-radius: 12px;
 }
-.btn-sec.danger { color: var(--red); border-color: rgba(255,23,68,.3); }
+.btn-accion .ico { font-size: clamp(20px, 3.2vh, 28px); }
+.btn-accion.verde .ico { color: var(--green); }
+.btn-accion.negro .ico { color: #bdbdbd; }
+.btn-accion.sonido .ico { color: var(--yellow); }
+.btn-accion.danger { color: var(--red); border-color: rgba(255,23,68,.35); }
+.btn-accion.aviso { color: var(--orange); border-color: rgba(255,145,0,.35); }
+
+/* --- Vertical (móvil) --- */
+@media (orientation: portrait) {
+    .p-cabecera { flex-direction: column; gap: 8px; }
+    #btn-toggle-crono { width: 100%; max-width: 360px; min-width: 0; height: 56px; }
+    .p-goles { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .btn-gol { flex-direction: row; justify-content: space-between; padding: 0 20px; }
+    .btn-gol .gol-equipo { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: 4px; }
+    .btn-gol .gol-num { font-size: min(17vh, 40vw); }
+    .p-acciones { grid-template-columns: repeat(4, 1fr); }
+    .btn-accion { height: 58px; font-size: 11px; }
+    .btn-accion .ico { font-size: 20px; }
+}
 
 /* ============================================
    PESTAÑA: PREPARACIÓN
    ============================================ */
 #tab-preparacion {
-    padding-bottom: 20px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    -webkit-user-select: auto;
+    user-select: auto;
 }
 #tab-preparacion .card:first-child { margin-top: 12px; }
 
@@ -300,6 +347,37 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
     border: 1px solid var(--border);
 }
 
+.btn-sec {
+    padding: 10px 12px;
+    font-size: 12px;
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.btn-sec.danger { color: var(--red); border-color: rgba(255,23,68,.3); }
+
+/* --- Interruptor --- */
+.interruptor {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.interruptor input { position: absolute; opacity: 0; pointer-events: none; }
+.interruptor .pista {
+    position: relative; flex-shrink: 0;
+    width: 50px; height: 30px; border-radius: 15px;
+    background: var(--surface2); border: 1px solid var(--border);
+    transition: background .2s;
+}
+.interruptor .pista::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--muted); transition: transform .2s, background .2s;
+}
+.interruptor input:checked + .pista { background: var(--green-dim); border-color: var(--green); }
+.interruptor input:checked + .pista::after { transform: translateX(20px); background: var(--green); }
+.nota { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+
 /* ====== MODAL GESTIÓN EQUIPOS ====== */
 .modal-overlay {
     display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
@@ -344,55 +422,127 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
     .modal-lista ul { min-height: 70px; max-height: 160px; }
 }
 
-/* ====== MODAL SELECTOR GOL ====== */
+/* ====== SELECTOR "¿QUIÉN MARCÓ?" (pantalla completa) ====== */
 .selector-overlay {
-    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,.92); z-index: 1001;
-    justify-content: center; align-items: flex-end;
+    display: none;
+    position: fixed; inset: 0;
+    z-index: 1001;
+    background: var(--bg);
+    flex-direction: column;
+    gap: 10px;
+    padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    animation: aparecer .18s ease-out;
 }
 .selector-overlay.visible { display: flex; }
-.selector {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 18px 18px 0 0; padding: 24px 16px 28px;
-    width: 100%; max-width: 500px;
-    max-height: 85vh; overflow-y: auto;
-    animation: slideUp .25s ease-out;
-}
+@keyframes aparecer { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes slideUp {
     from { transform: translateY(100%); opacity: 0; }
     to { transform: translateY(0); opacity: 1; }
 }
-.selector h3 {
-    text-align: center; margin-bottom: 18px;
-    color: var(--white); font-size: 20px; font-weight: 800;
+#selector-titulo {
+    display: flex; align-items: center; justify-content: center; gap: .4em;
+    font-size: clamp(22px, min(4.5vh, 7vw), 40px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    white-space: nowrap;
 }
-.selector-jugadores {
+.selector-overlay.local #selector-titulo { color: var(--green); }
+.selector-overlay.visitante #selector-titulo { color: #e0e0e0; }
+.selector-cuerpo {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.sel-seccion h4 {
+    font-size: 11px; font-weight: 800; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 6px;
+}
+.sel-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 10px; margin-bottom: 16px;
+    gap: 10px;
+    justify-content: center;
 }
-.selector-jugadores button {
-    height: 56px; font-size: 14px; border-radius: 12px;
-    font-weight: 700;
+.sel-grid.grande { grid-template-columns: repeat(auto-fill, minmax(112px, 150px)); }
+.sel-grid.pequena { grid-template-columns: repeat(auto-fill, minmax(80px, 100px)); gap: 8px; }
+.sel-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+.btn-jug {
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 6px 8px;
+    border-radius: 14px;
+    min-width: 0;
 }
-.btn-jugador-local { background: var(--green-dim); color: var(--green); border: 2px solid var(--green); }
-.btn-jugador-visitante { background: #1a1a1a; color: var(--white); border: 2px solid #555; }
-.btn-jugador-sin { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
-.btn-jugador-otro {
-    background: transparent; color: var(--muted);
-    border: 2px dashed var(--border); font-size: 13px;
+.btn-jug img {
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--carta-ratio);
+    object-fit: contain;
+    pointer-events: none;
 }
+.btn-jug .nombre {
+    max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sel-grid.grande .btn-jug { font-size: 15px; }
+.sel-grid.grande .btn-jug.sin-carta { min-height: 72px; }
+.sel-grid.pequena .btn-jug { font-size: 12px; padding: 4px 4px 6px; border-radius: 10px; }
+.sel-grid.pequena .btn-jug.sin-carta { min-height: 48px; }
+
+.btn-jug.equipo-local { background: rgba(0,230,118,.12); color: var(--green); border: 2px solid var(--green); }
+.btn-jug.equipo-visitante { background: #1a1a1a; color: var(--white); border: 2px solid #666; }
+.btn-jug.equipo-sin { background: var(--surface2); color: var(--white); border: 1px solid var(--border); }
+
+.btn-chip {
+    height: 46px; padding: 0 14px 0 6px;
+    font-size: 13px; border-radius: 23px;
+    background: var(--surface2); color: var(--white); border: 1px solid var(--border);
+}
+.btn-chip img { height: 38px; aspect-ratio: var(--carta-ratio); object-fit: contain; }
+.btn-chip.sin-carta { padding-left: 14px; }
+.btn-chip.otro { background: transparent; color: var(--muted); border: 2px dashed var(--border); padding-left: 14px; }
+
 .btn-cancelar-selector {
-    width: 100%; padding: 16px; font-size: 15px;
-    background: var(--surface2); color: var(--muted);
-    border: 1px solid var(--border); border-radius: 12px;
+    flex-shrink: 0;
+    width: 100%; height: 64px;
+    font-size: 18px; letter-spacing: 1px;
+    background: var(--surface2); color: var(--white);
+    border: 1px solid var(--border); border-radius: 14px;
 }
+@media (orientation: portrait) {
+    .sel-grid.grande { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+    .sel-grid.pequena { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+}
+
+/* ====== AVISO "TOCA PARA ACTIVAR EL SONIDO" ====== */
+#aviso-sonido {
+    display: none;
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 8px);
+    left: 50%; transform: translateX(-50%);
+    z-index: 3000;
+    padding: 12px 20px;
+    font-size: 15px;
+    background: var(--yellow); color: #000;
+    border-radius: 30px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.6);
+    white-space: nowrap;
+}
+#aviso-sonido.visible { display: inline-flex; }
+#aviso-sonido:active { transform: translateX(-50%) scale(.96); }
+
 /* ====== INSTALL BANNER ====== */
 #install-banner {
     display: none;
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 2000;
     background: var(--surface); border-top: 1px solid var(--green);
-    padding: 12px 16px;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
     align-items: center; gap: 12px;
     animation: slideUp .3s ease-out;
 }
@@ -426,6 +576,10 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
     <symbol id="i-mas" viewBox="0 0 24 24"><path d="M10.5 3.5h3v7h7v3h-7v7h-3v-7h-7v-3h7z"/></symbol>
     <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6.3 4.2 12 9.9l5.7-5.7 2.1 2.1-5.7 5.7 5.7 5.7-2.1 2.1-5.7-5.7-5.7 5.7-2.1-2.1 5.7-5.7-5.7-5.7z"/></symbol>
     <symbol id="i-compartir" viewBox="0 0 24 24"><path d="M12 1.5 16.8 6.3l-1.8 1.8-1.7-1.7V15h-2.6V6.4L9 8.1 7.2 6.3z"/><path d="M4.5 9.5H9V12H7v8h10v-8h-2V9.5h4.5v13h-15z"/></symbol>
+    <symbol id="i-bocina" viewBox="0 0 24 24"><path d="M2 9.5h4L16 4v16L6 14.5H2zM6.5 15.5h3l1 4.5h-3zM18 8.5v7a3.5 3.5 0 0 0 0-7z"/></symbol>
+    <symbol id="i-silbato" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 8h13v4.5h-7.19A6 6 0 1 1 9 8zM9 11.8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4z"/></symbol>
+    <symbol id="i-bandera" viewBox="0 0 24 24"><path d="M5 2.5h2.5V22H5zM8.5 3.5h11L17 8l2.5 4.5h-11z"/></symbol>
+    <symbol id="i-altavoz" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3zM15 8.5v7a3.5 3.5 0 0 0 0-7z"/><path d="M15 3.5v2.6a6 6 0 0 1 0 11.8v2.6a8.6 8.6 0 0 0 0-17z"/></symbol>
 </svg>
 <script>
 // Devuelve el HTML de un icono del sprite #iconos. Ej: icono('play')
@@ -439,6 +593,7 @@ function icono(nombre) {
     <div class="conexion">
         <span class="punto"></span>
         <span id="monitor-tiempo" class="status-tiempo">00:00</span>
+        <span id="monitor-descuento" class="status-descuento"></span>
     </div>
     <div>
         <span id="monitor-marcador" class="status-marcador">0 - 0</span>
@@ -453,27 +608,38 @@ function icono(nombre) {
 
 <!-- ====== PARTIDO ====== -->
 <div id="tab-partido" class="tab-content active">
-    <div class="partido-crono">
-        <div id="partido-tiempo">00:00</div>
+    <div class="p-cabecera">
+        <div class="p-reloj">
+            <div id="partido-parte">1ª PARTE</div>
+            <div class="p-reloj-fila">
+                <span id="partido-tiempo">00:00</span>
+                <span id="partido-descuento"></span>
+            </div>
+        </div>
         <button id="btn-toggle-crono"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg> REANUDAR</button>
     </div>
 
-    <div class="partido-marcador">
-        <span id="partido-goles-local" class="partido-gol">0</span>
-        <span class="partido-sep">&mdash;</span>
-        <span id="partido-goles-visitante" class="partido-gol">0</span>
+    <div class="p-goles">
+        <button class="btn-gol local" id="btn-gol-local">
+            <span class="gol-equipo">VERDE</span>
+            <span class="gol-num" id="partido-goles-local">0</span>
+            <span class="gol-accion"><svg class="ico" aria-hidden="true"><use href="#i-balon"/></svg> GOL</span>
+        </button>
+        <button class="btn-gol visitante" id="btn-gol-visitante">
+            <span class="gol-equipo">NEGRO</span>
+            <span class="gol-num" id="partido-goles-visitante">0</span>
+            <span class="gol-accion"><svg class="ico" aria-hidden="true"><use href="#i-balon"/></svg> GOL</span>
+        </button>
     </div>
 
-    <div class="partido-goles">
-        <button class="btn-gol-grande local" id="btn-gol-local"><svg class="ico" aria-hidden="true"><use href="#i-balon"/></svg> GOL LOCAL</button>
-        <button class="btn-gol-grande visitante" id="btn-gol-visitante"><svg class="ico" aria-hidden="true"><use href="#i-balon"/></svg> GOL VISITANTE</button>
-    </div>
-
-    <div class="partido-secundario">
-        <button class="btn-sec" id="btn-undo-local"><svg class="ico" aria-hidden="true"><use href="#i-deshacer"/></svg> Local</button>
-        <button class="btn-sec" id="btn-undo-visitante"><svg class="ico" aria-hidden="true"><use href="#i-deshacer"/></svg> Visit.</button>
-        <button class="btn-sec" id="btn-toggle-color"><svg class="ico" aria-hidden="true"><use href="#i-color"/></svg> Color</button>
-        <button class="btn-sec danger" id="btn-stop-video"><svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg> Video</button>
+    <div class="p-acciones">
+        <button class="btn-accion verde" id="btn-undo-local"><svg class="ico" aria-hidden="true"><use href="#i-deshacer"/></svg>Deshacer Verde</button>
+        <button class="btn-accion negro" id="btn-undo-visitante"><svg class="ico" aria-hidden="true"><use href="#i-deshacer"/></svg>Deshacer Negro</button>
+        <button class="btn-accion sonido" id="btn-bocina"><svg class="ico" aria-hidden="true"><use href="#i-bocina"/></svg>Bocina</button>
+        <button class="btn-accion sonido" id="btn-pitido"><svg class="ico" aria-hidden="true"><use href="#i-silbato"/></svg>Pitido</button>
+        <button class="btn-accion danger" id="btn-cortar"><svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg>Cortar animación</button>
+        <button class="btn-accion aviso" id="btn-fin-parte"><svg class="ico" aria-hidden="true"><use href="#i-bandera"/></svg>Fin de parte</button>
+        <button class="btn-accion" id="btn-toggle-color"><svg class="ico" aria-hidden="true"><use href="#i-color"/></svg>Color</button>
     </div>
 </div>
 
@@ -489,6 +655,16 @@ function icono(nombre) {
     </div>
 
     <div class="card">
+        <div class="card-title">Sonido</div>
+        <label class="interruptor">
+            <span>Este dispositivo reproduce sonidos</span>
+            <input type="checkbox" id="chk-sonido">
+            <span class="pista"></span>
+        </label>
+        <p class="nota">Se guarda solo en este dispositivo. Act&iacute;valo en el que est&eacute; conectado a los altavoces.</p>
+    </div>
+
+    <div class="card">
         <div class="card-title">Configuraci&oacute;n de tiempo</div>
         <div class="radio-group">
             <label><input type="radio" name="modo" value="asc" checked> Ascendente</label>
@@ -496,9 +672,9 @@ function icono(nombre) {
         </div>
         <div class="fila">
             <label>Inicio:</label>
-            <input type="number" id="spin-inicio" min="0" max="90" value="0">
+            <input type="number" id="spin-inicio" min="0" max="180" value="0">
             <label>Fin:</label>
-            <input type="number" id="spin-fin" min="0" max="90" value="45">
+            <input type="number" id="spin-fin" min="0" max="180" value="45">
             <label>Parte:</label>
             <input type="number" id="spin-parte" min="1" max="4" value="1">
         </div>
@@ -558,15 +734,28 @@ function icono(nombre) {
 </div>
 
 <div class="selector-overlay" id="modal-selector">
-    <div class="selector">
-        <h3 id="selector-titulo">&#191;Qui&eacute;n marc&oacute;?</h3>
-        <div class="selector-jugadores" id="selector-jugadores"></div>
-        <button class="btn-cancelar-selector" id="btn-cancelar-selector">Cancelar</button>
+    <h3 id="selector-titulo"></h3>
+    <div class="selector-cuerpo">
+        <div class="sel-seccion" id="sel-sec-equipo">
+            <div class="sel-grid grande" id="sel-equipo"></div>
+        </div>
+        <div class="sel-seccion" id="sel-sec-pp">
+            <h4>En propia puerta</h4>
+            <div class="sel-grid pequena" id="sel-pp"></div>
+        </div>
+        <div class="sel-seccion">
+            <h4>Sin asignar</h4>
+            <div class="sel-chips" id="sel-sin"></div>
+        </div>
     </div>
+    <button class="btn-cancelar-selector" id="btn-cancelar-selector">Cancelar</button>
 </div>
 
+<button id="aviso-sonido"><svg class="ico" aria-hidden="true"><use href="#i-altavoz"/></svg> Toca para activar el sonido</button>
+
 <script type="module">
-import { publicarEstado, leerEstado, onEstadoActualizado, publicarComandoCrono, onComandoCrono, onConexionCambiada, onSolicitudEstado, solicitarEstado } from './sync.js';
+import { publicarEstado, leerEstado, onEstadoActualizado, publicarComandoCrono, onComandoCrono, onConexionCambiada, onSolicitudEstado, solicitarEstado, publicarSonido, onSonido } from './sync.js';
+import { segundosBrutos, estadoReloj, momentoFinParte, formatoTiempo, formatoDescuento } from './reloj.js';
 
 // ============================================================
 //  TABS
@@ -586,6 +775,99 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 document.getElementById('btn-abrir-overlay').addEventListener('click', () => {
     window.open('overlay.html', 'overlay', 'noopener');
 });
+
+// ============================================================
+//  SONIDOS (Web Audio, precargados)
+// ============================================================
+const SONIDOS = { bocina: 'assets/sonidos/bocina.mp3', pitido: 'assets/sonidos/pitido.mp3' };
+const SONIDO_KEY = 'marcador-sonido';
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+const avisoSonido = document.getElementById('aviso-sonido');
+const chkSonido = document.getElementById('chk-sonido');
+
+let sonidoActivado = localStorage.getItem(SONIDO_KEY) !== '0';
+let ctxAudio = null;
+const buffersSonido = {};
+
+function crearContextoAudio() {
+    if (ctxAudio || !AudioCtx) return;
+    // Que suene aunque el iPhone/iPad esté en modo silencio (Safari 16.4+)
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    ctxAudio = new AudioCtx();
+    ctxAudio.onstatechange = actualizarAvisoSonido;
+    Object.entries(SONIDOS).forEach(async ([nombre, url]) => {
+        try {
+            const datos = await (await fetch(url)).arrayBuffer();
+            buffersSonido[nombre] = await new Promise((ok, ko) => ctxAudio.decodeAudioData(datos, ok, ko));
+        } catch (e) { console.error('No se pudo cargar el sonido', url, e); }
+    });
+}
+
+function desbloquearAudio() {
+    if (!sonidoActivado) return;
+    crearContextoAudio();
+    if (!ctxAudio || ctxAudio.state === 'running') return;
+    ctxAudio.resume().then(actualizarAvisoSonido).catch(() => {});
+    // Safari antiguo: reproducir un buffer vacío dentro del gesto desbloquea el audio
+    const src = ctxAudio.createBufferSource();
+    src.buffer = ctxAudio.createBuffer(1, 1, 22050);
+    src.connect(ctxAudio.destination);
+    src.start(0);
+}
+
+function reproducirSonido(nombre) {
+    if (!sonidoActivado || !ctxAudio || !buffersSonido[nombre]) return;
+    if (ctxAudio.state !== 'running') ctxAudio.resume().catch(() => {});
+    const src = ctxAudio.createBufferSource();
+    src.buffer = buffersSonido[nombre];
+    src.connect(ctxAudio.destination);
+    src.start(0);
+}
+
+// Suena en este dispositivo y en los demás paneles que tengan el sonido activado
+function sonar(nombre) {
+    reproducirSonido(nombre);
+    publicarSonido(nombre);
+}
+
+function actualizarAvisoSonido() {
+    const bloqueado = sonidoActivado && AudioCtx && (!ctxAudio || ctxAudio.state !== 'running');
+    avisoSonido.classList.toggle('visible', !!bloqueado);
+}
+
+['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, desbloquearAudio, true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) actualizarAvisoSonido(); });
+
+chkSonido.checked = sonidoActivado;
+chkSonido.addEventListener('change', () => {
+    sonidoActivado = chkSonido.checked;
+    localStorage.setItem(SONIDO_KEY, sonidoActivado ? '1' : '0');
+    if (sonidoActivado) desbloquearAudio();
+    actualizarAvisoSonido();
+});
+
+onSonido(msg => { if (msg && msg.nombre) reproducirSonido(msg.nombre); });
+
+if (sonidoActivado) crearContextoAudio();
+actualizarAvisoSonido();
+
+document.getElementById('btn-bocina').addEventListener('click', () => sonar('bocina'));
+document.getElementById('btn-pitido').addEventListener('click', () => sonar('pitido'));
+
+// ============================================================
+//  PANTALLA SIEMPRE ENCENDIDA (Screen Wake Lock)
+// ============================================================
+let wakeLock = null;
+async function pedirWakeLock() {
+    if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
+    try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch (e) { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', pedirWakeLock);
+document.addEventListener('click', pedirWakeLock, true);
+pedirWakeLock();
 
 // ============================================================
 //  CONFIGURACIÓN DE PANTALLA
@@ -614,20 +896,20 @@ document.getElementById('btn-restablecer-pantalla').addEventListener('click', ()
 // ============================================================
 //  DATOS DE JUGADORES
 // ============================================================
-const VIDEO_DEFAULT_LOCAL = 'assets/videos/default.mp4';
 let jugadoresBase = [];
 let jugadoresDinamicos = [];
 let jugadores = [];
-let videoCelebracionDefault = VIDEO_DEFAULT_LOCAL;
+let videoCelebracionDefault = null;
 
 async function cargarJugadores() {
     try {
         const resp = await fetch('jugadores.json');
         const data = await resp.json();
-        videoCelebracionDefault = data.videoCelebracionDefault || VIDEO_DEFAULT_LOCAL;
+        videoCelebracionDefault = data.videoCelebracionDefault || null;
         jugadoresBase = data.jugadores.map(j => ({
             nombreCorto: j.nombreCorto, nombreCompleto: j.nombreCompleto,
-            equipo: j.equipo || 'SIN_ASIGNAR', videoCelebracion: j.videoCelebracion || null
+            equipo: j.equipo || 'SIN_ASIGNAR', videoCelebracion: j.videoCelebracion || null,
+            carta: j.carta || null
         }));
     } catch (e) { console.error('Error cargando jugadores.json:', e); }
     reconstruirJugadores();
@@ -644,6 +926,41 @@ function getAsignaciones() {
     return map;
 }
 
+// --- Miniaturas de las cartas (se generan una vez para no cargar los PNG grandes en el selector) ---
+const miniaturas = new Map();
+
+function generarMiniatura(url) {
+    if (miniaturas.has(url)) return Promise.resolve(miniaturas.get(url));
+    const p = new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+            const fin = (u) => { miniaturas.set(url, u); resolve(u); };
+            try {
+                const alto = 360;
+                const ancho = Math.round(img.naturalWidth * alto / img.naturalHeight);
+                const c = document.createElement('canvas');
+                c.width = ancho; c.height = alto;
+                c.getContext('2d').drawImage(img, 0, 0, ancho, alto);
+                c.toBlob(b => fin(b ? URL.createObjectURL(b) : url), 'image/png');
+            } catch (e) { fin(url); }   // p. ej. imagen externa sin CORS: se usa tal cual
+        };
+        img.onerror = () => { miniaturas.set(url, null); resolve(null); };
+        img.src = url;
+    });
+    miniaturas.set(url, p);
+    return p;
+}
+
+function urlMiniatura(url) {
+    const v = miniaturas.get(url);
+    if (v === null) return null;
+    return typeof v === 'string' ? v : url;
+}
+
+async function precargarMiniaturas() {
+    for (const j of jugadores) if (j.carta) await generarMiniatura(j.carta);
+}
+
 // ============================================================
 //  ESTADO DEL PARTIDO
 // ============================================================
@@ -658,43 +975,47 @@ let ordenDisplayVisitante = [];
 let colorMarcador = 'white';
 
 // ============================================================
-//  CRONÓMETRO (basado en comandos)
+//  CRONÓMETRO (basado en comandos) + DESCUENTO
 // ============================================================
 let comandoCrono = null;
 let displayInterval = null;
+let timerBocinaFin = null;
 
 function leerConfig() {
+    const inicio = document.getElementById('spin-inicio').valueAsNumber || 0;
+    const fin = document.getElementById('spin-fin').valueAsNumber || 45;
     return {
         esAscendente: document.querySelector('input[name="modo"]:checked').value === 'asc',
-        limiteMinutos: document.getElementById('spin-fin').valueAsNumber || 45,
-        minutoInicioRef: document.getElementById('spin-inicio').valueAsNumber || 0,
-        duracionParte: Math.abs((document.getElementById('spin-fin').valueAsNumber || 45) - (document.getElementById('spin-inicio').valueAsNumber || 0)) || 45,
+        limiteMinutos: fin,
+        minutoInicioRef: inicio,
+        duracionParte: Math.abs(fin - inicio) || 45,
         parteActual: document.getElementById('spin-parte').valueAsNumber || 1
     };
 }
 
-function calcularSegundos() {
-    if (!comandoCrono) return 0;
-    if (comandoCrono.accion === 'arrancar') {
-        const elapsed = (Date.now() - comandoCrono.tsReferencia) / 1000;
-        const c = comandoCrono.config;
-        if (c.esAscendente) return Math.min(Math.floor(comandoCrono.segundosEnPausa + elapsed), c.limiteMinutos * 60);
-        else return Math.max(Math.floor(comandoCrono.segundosEnPausa - elapsed), 0);
-    }
-    return comandoCrono.segundosEnPausa || 0;
-}
+function configActual() { return comandoCrono ? comandoCrono.config : leerConfig(); }
 
-function cronoCorriendo() { return comandoCrono && comandoCrono.accion === 'arrancar'; }
+function cronoCorriendo() { return !!comandoCrono && comandoCrono.accion === 'arrancar'; }
 
-function formatoTiempo(segs) {
-    const m = Math.floor(segs / 60); const s = segs % 60;
-    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+function mostrarConfigEnInputs(c) {
+    document.getElementById('spin-inicio').value = c.minutoInicioRef || 0;
+    document.getElementById('spin-fin').value = c.limiteMinutos || 45;
+    document.getElementById('spin-parte').value = c.parteActual || 1;
+    const modoRadio = document.querySelector(`input[name="modo"][value="${c.esAscendente ? 'asc' : 'desc'}"]`);
+    if (modoRadio) modoRadio.checked = true;
 }
 
 function refrescarDisplayReloj() {
-    const t = formatoTiempo(calcularSegundos());
+    const { principal, descuento } = estadoReloj(comandoCrono);
+    const t = formatoTiempo(principal);
+    const d = descuento !== null ? formatoDescuento(descuento) : '';
     document.getElementById('monitor-tiempo').textContent = t;
+    document.getElementById('monitor-descuento').textContent = d;
     document.getElementById('partido-tiempo').textContent = t;
+    const elDesc = document.getElementById('partido-descuento');
+    elDesc.textContent = d;
+    elDesc.classList.toggle('visible', descuento !== null);
+    document.getElementById('partido-parte').textContent = (configActual().parteActual || 1) + 'ª PARTE';
 }
 
 function actualizarBotonCrono() {
@@ -708,16 +1029,29 @@ function actualizarBotonCrono() {
     }
 }
 
+// Programa la bocina para el momento exacto en que el reloj llega al final de la parte.
+function programarBocinaFin() {
+    if (timerBocinaFin) { clearTimeout(timerBocinaFin); timerBocinaFin = null; }
+    const momento = momentoFinParte(comandoCrono);
+    if (!momento || momento <= Date.now()) return;
+    timerBocinaFin = setTimeout(() => {
+        timerBocinaFin = null;
+        // Si el dispositivo estaba dormido y el aviso llega tarde, no suena
+        if (Date.now() - momento < 3000) reproducirSonido('bocina');
+    }, momento - Date.now());
+}
+
 function iniciarDisplayLocal() {
     if (displayInterval) clearInterval(displayInterval);
     displayInterval = null;
     refrescarDisplayReloj();
     actualizarBotonCrono();
-    if (cronoCorriendo()) displayInterval = setInterval(refrescarDisplayReloj, 1000);
+    programarBocinaFin();
+    if (cronoCorriendo()) displayInterval = setInterval(refrescarDisplayReloj, 250);
 }
 
 function enviarComando(accion, segundosEnPausa, configOverride) {
-    const config = configOverride || (comandoCrono ? comandoCrono.config : leerConfig());
+    const config = configOverride || configActual();
     comandoCrono = { accion, tsReferencia: Date.now(), segundosEnPausa, config };
     iniciarDisplayLocal();
     if (bootstrapCompleto) { publicarComandoCrono(comandoCrono); publicarEstadoCompleto(); }
@@ -726,27 +1060,38 @@ function enviarComando(accion, segundosEnPausa, configOverride) {
 function aplicarComandoCronoLocal(cmd) {
     if (!cmd) return;
     comandoCrono = cmd;
-    const c = cmd.config;
-    document.getElementById('spin-inicio').value = c.minutoInicioRef || 0;
-    document.getElementById('spin-fin').value = c.limiteMinutos || 45;
-    document.getElementById('spin-parte').value = c.parteActual || 1;
-    const modoRadio = document.querySelector(`input[name="modo"][value="${c.esAscendente ? 'asc' : 'desc'}"]`);
-    if (modoRadio) modoRadio.checked = true;
+    mostrarConfigEnInputs(cmd.config);
     iniciarDisplayLocal();
 }
 
 onComandoCrono(aplicarComandoCronoLocal);
 
 // Botones crono PREPARACIÓN
-document.getElementById('btn-play').addEventListener('click', () => { if (!cronoCorriendo()) enviarComando('arrancar', calcularSegundos()); });
-document.getElementById('btn-pause').addEventListener('click', () => { if (cronoCorriendo()) enviarComando('parar', calcularSegundos()); });
-document.getElementById('btn-reset-reloj').addEventListener('click', () => { const config = comandoCrono ? comandoCrono.config : leerConfig(); enviarComando('resetear', config.minutoInicioRef * 60, config); });
+document.getElementById('btn-play').addEventListener('click', () => { if (!cronoCorriendo()) enviarComando('arrancar', segundosBrutos(comandoCrono)); });
+document.getElementById('btn-pause').addEventListener('click', () => { if (cronoCorriendo()) enviarComando('parar', segundosBrutos(comandoCrono)); });
+document.getElementById('btn-reset-reloj').addEventListener('click', () => { const config = configActual(); enviarComando('resetear', config.minutoInicioRef * 60, config); });
 document.getElementById('btn-aplicar').addEventListener('click', () => { const config = leerConfig(); enviarComando('configurar', config.minutoInicioRef * 60, config); });
 
-// Botón toggle crono PARTIDO
+// Botón Pausar/Reanudar (PARTIDO): también pausa el descuento
 document.getElementById('btn-toggle-crono').addEventListener('click', () => {
-    if (cronoCorriendo()) enviarComando('parar', calcularSegundos());
-    else enviarComando('arrancar', calcularSegundos());
+    if (cronoCorriendo()) enviarComando('parar', segundosBrutos(comandoCrono));
+    else enviarComando('arrancar', segundosBrutos(comandoCrono));
+});
+
+// Fin de parte: corta el descuento, sube la parte y deja el reloj en el inicio de la nueva parte, en pausa.
+document.getElementById('btn-fin-parte').addEventListener('click', () => {
+    const c = configActual();
+    const nuevaParte = (c.parteActual || 1) + 1;
+    if (!confirm(`¿Terminar la ${c.parteActual || 1}ª parte y pasar a la ${nuevaParte}ª?`)) return;
+    const duracion = c.duracionParte || Math.abs(c.limiteMinutos - c.minutoInicioRef) || 45;
+    const nueva = { ...c, parteActual: nuevaParte, duracionParte: duracion };
+    if (c.esAscendente) {
+        // Ej.: 0-45 pasa a 45-90 (el reloj sigue donde lo dejó la parte anterior)
+        nueva.minutoInicioRef = c.limiteMinutos;
+        nueva.limiteMinutos = c.limiteMinutos + duracion;
+    }
+    mostrarConfigEnInputs(nueva);
+    enviarComando('configurar', nueva.minutoInicioRef * 60, nueva);
 });
 
 // ============================================================
@@ -765,9 +1110,9 @@ let aplicandoRemoto = false;
 let bootstrapCompleto = false;
 let resolverBootstrap = null;
 
-function publicarEstadoCompleto(videoEvento) {
+function publicarEstadoCompleto(golEvento) {
     if (aplicandoRemoto || !bootstrapCompleto) return;
-    const config = comandoCrono ? comandoCrono.config : leerConfig();
+    const config = configActual();
     const estado = {
         golesLocal, golesVisitante,
         parte: config.parteActual + 'ª PARTE', colorMarcador,
@@ -776,12 +1121,13 @@ function publicarEstadoCompleto(videoEvento) {
         comandoCrono, jugadoresDinamicos, asignaciones: getAsignaciones(),
         _panel: { golesLocal, golesVisitante, registroGolesLocal, registroGolesVisitante, historialLocal, historialVisitante, ordenDisplayLocal, ordenDisplayVisitante, colorMarcador }
     };
-    if (videoEvento !== undefined) estado.videoEvento = videoEvento;
+    if (golEvento !== undefined) estado.golEvento = golEvento;
     estado.pantalla = pantallaConfig;
-    const urls = new Set();
-    if (videoCelebracionDefault) urls.add(videoCelebracionDefault);
-    jugadores.forEach(j => { if (j.videoCelebracion) urls.add(j.videoCelebracion); });
-    estado.videosPrecargar = [...urls];
+    const videos = new Set();
+    if (videoCelebracionDefault) videos.add(videoCelebracionDefault);
+    jugadores.forEach(j => { if (j.videoCelebracion) videos.add(j.videoCelebracion); });
+    estado.videosPrecargar = [...videos];
+    estado.cartasPrecargar = [...new Set(jugadores.filter(j => j.carta).map(j => j.carta))];
     publicarEstado(estado);
 }
 
@@ -838,20 +1184,26 @@ document.getElementById('btn-toggle-color').addEventListener('click', () => {
 // ============================================================
 //  LÓGICA DE GOLES
 // ============================================================
-function obtenerMinutoCalculado() {
-    const segs = calcularSegundos();
-    const config = comandoCrono ? comandoCrono.config : leerConfig();
-    const minutoReloj = Math.floor(segs / 60);
-    const jugados = config.esAscendente ? (minutoReloj - config.minutoInicioRef) : (config.minutoInicioRef - minutoReloj);
-    return Math.max(0, ((config.parteActual - 1) * config.duracionParte) + jugados);
+// Minuto del gol en formato fútbol: "23'" o, en el descuento, "45+2'"
+function obtenerMinutoGol() {
+    const c = configActual();
+    const { principal, descuento } = estadoReloj(comandoCrono);
+    const duracion = c.duracionParte || 45;
+    const base = ((c.parteActual || 1) - 1) * duracion;
+    if (descuento !== null) {
+        const jugadosAlFinal = c.esAscendente ? (c.limiteMinutos - c.minutoInicioRef) : c.minutoInicioRef;
+        return (base + jugadosAlFinal) + '+' + (Math.floor(descuento / 60) + 1) + "'";
+    }
+    const minutoReloj = Math.floor(principal / 60);
+    const jugados = c.esAscendente ? (minutoReloj - c.minutoInicioRef) : (c.minutoInicioRef - minutoReloj);
+    return Math.max(0, base + jugados) + "'";
 }
 
 function agregarGol(esLocal, jugador) {
-    let nombreMostrar = jugador.nombreCorto;
-    if (esLocal && jugador.equipo === 'VISITANTE') nombreMostrar += ' (PP)';
-    else if (!esLocal && jugador.equipo === 'LOCAL') nombreMostrar += ' (PP)';
+    const enPropia = (esLocal && jugador.equipo === 'VISITANTE') || (!esLocal && jugador.equipo === 'LOCAL');
+    const nombreMostrar = jugador.nombreCorto + (enPropia ? ' (PP)' : '');
 
-    const minuto = obtenerMinutoCalculado() + "'";
+    const minuto = obtenerMinutoGol();
     const registro = esLocal ? registroGolesLocal : registroGolesVisitante;
     const historial = esLocal ? historialLocal : historialVisitante;
     const orden = esLocal ? ordenDisplayLocal : ordenDisplayVisitante;
@@ -866,8 +1218,18 @@ function agregarGol(esLocal, jugador) {
     if (esLocal) golesLocal++; else golesVisitante++;
     actualizarMonitorMarcador();
 
-    const videoUrl = jugador.videoCelebracion || videoCelebracionDefault;
-    publicarEstadoCompleto(videoUrl ? { url: videoUrl, ts: Date.now() } : undefined);
+    // El overlay decide: vídeo propio > carta > vídeo por defecto > animación genérica
+    publicarEstadoCompleto({
+        ts: Date.now(),
+        nombre: jugador.nombreCorto,
+        minuto,
+        lado: esLocal ? 'LOCAL' : 'VISITANTE',
+        enPropia,
+        video: jugador.videoCelebracion || null,
+        carta: jugador.carta || null,
+        videoDefault: videoCelebracionDefault || null
+    });
+    sonar('bocina');
 }
 
 function deshacerGol(esLocal) {
@@ -916,51 +1278,88 @@ document.getElementById('btn-reset-partido').addEventListener('click', () => {
 });
 
 // ============================================================
-//  SELECTOR DE GOLEADOR (modal "¿Quién marcó?")
+//  SELECTOR DE GOLEADOR (pantalla completa "Gol del Verde / Negro")
 // ============================================================
 let selectorEsLocal = true;
 const modalSelector = document.getElementById('modal-selector');
-const selectorJugadores = document.getElementById('selector-jugadores');
+
+function claseEquipo(j) {
+    return j.equipo === 'LOCAL' ? 'equipo-local' : j.equipo === 'VISITANTE' ? 'equipo-visitante' : 'equipo-sin';
+}
+
+function elegirGoleador(j) {
+    modalSelector.classList.remove('visible');
+    agregarGol(selectorEsLocal, j);
+}
+
+function crearBotonJugador(j) {
+    const btn = document.createElement('button');
+    const mini = j.carta ? urlMiniatura(j.carta) : null;
+    btn.className = 'btn-jug ' + claseEquipo(j) + (mini ? '' : ' sin-carta');
+    if (mini) {
+        const img = document.createElement('img');
+        img.src = mini; img.alt = ''; img.decoding = 'async';
+        btn.appendChild(img);
+    }
+    const nombre = document.createElement('span');
+    nombre.className = 'nombre';
+    nombre.textContent = j.nombreCorto;
+    btn.appendChild(nombre);
+    btn.addEventListener('click', () => elegirGoleador(j));
+    return btn;
+}
+
+function crearChipJugador(j) {
+    const btn = document.createElement('button');
+    const mini = j.carta ? urlMiniatura(j.carta) : null;
+    btn.className = 'btn-chip' + (mini ? '' : ' sin-carta');
+    if (mini) {
+        const img = document.createElement('img');
+        img.src = mini; img.alt = '';
+        btn.appendChild(img);
+    }
+    btn.appendChild(document.createTextNode(j.nombreCorto));
+    btn.addEventListener('click', () => elegirGoleador(j));
+    return btn;
+}
 
 function abrirSelector(esLocal) {
     selectorEsLocal = esLocal;
-    selectorJugadores.innerHTML = '';
+    const propio = esLocal ? 'LOCAL' : 'VISITANTE';
+    const rival = esLocal ? 'VISITANTE' : 'LOCAL';
 
-    const equipoFiltro = esLocal ? 'LOCAL' : 'VISITANTE';
-    const equipoJugadores = jugadores.filter(j => j.equipo === equipoFiltro);
-    const otrosJugadores = jugadores.filter(j => j.equipo !== equipoFiltro);
+    modalSelector.classList.toggle('local', esLocal);
+    modalSelector.classList.toggle('visitante', !esLocal);
+    document.getElementById('selector-titulo').innerHTML = icono('balon') + (esLocal ? ' Gol del Verde' : ' Gol del Negro');
 
-    equipoJugadores.forEach(j => {
-        const btn = document.createElement('button');
-        btn.textContent = j.nombreCorto;
-        btn.className = esLocal ? 'btn-jugador-local' : 'btn-jugador-visitante';
-        btn.addEventListener('click', () => { agregarGol(selectorEsLocal, j); modalSelector.classList.remove('visible'); });
-        selectorJugadores.appendChild(btn);
-    });
+    const gridEquipo = document.getElementById('sel-equipo');
+    const gridPP = document.getElementById('sel-pp');
+    const chipsSin = document.getElementById('sel-sin');
+    gridEquipo.innerHTML = ''; gridPP.innerHTML = ''; chipsSin.innerHTML = '';
 
-    if (otrosJugadores.length > 0) {
-        otrosJugadores.forEach(j => {
-            const btn = document.createElement('button');
-            btn.textContent = j.nombreCorto;
-            btn.className = j.equipo === 'LOCAL' ? 'btn-jugador-local' : j.equipo === 'VISITANTE' ? 'btn-jugador-visitante' : 'btn-jugador-sin';
-            btn.addEventListener('click', () => { agregarGol(selectorEsLocal, j); modalSelector.classList.remove('visible'); });
-            selectorJugadores.appendChild(btn);
-        });
-    }
+    const delEquipo = jugadores.filter(j => j.equipo === propio);
+    const delRival = jugadores.filter(j => j.equipo === rival);
+    const sinAsignar = jugadores.filter(j => j.equipo !== propio && j.equipo !== rival);
+
+    delEquipo.forEach(j => gridEquipo.appendChild(crearBotonJugador(j)));
+    delRival.forEach(j => gridPP.appendChild(crearBotonJugador(j)));
+    sinAsignar.forEach(j => chipsSin.appendChild(crearChipJugador(j)));
+
+    document.getElementById('sel-sec-equipo').style.display = delEquipo.length ? '' : 'none';
+    document.getElementById('sel-sec-pp').style.display = delRival.length ? '' : 'none';
 
     const btnOtro = document.createElement('button');
+    btnOtro.className = 'btn-chip otro';
     btnOtro.innerHTML = icono('mas') + ' Otro';
-    btnOtro.className = 'btn-jugador-otro';
     btnOtro.addEventListener('click', () => {
         const nombre = prompt('Nombre del jugador:');
         if (nombre && nombre.trim()) {
-            const temp = { nombreCorto: nombre.trim().toUpperCase(), nombreCompleto: nombre.trim(), equipo: 'SIN_ASIGNAR', videoCelebracion: null };
-            agregarGol(selectorEsLocal, temp);
-            modalSelector.classList.remove('visible');
+            elegirGoleador({ nombreCorto: nombre.trim().toUpperCase(), nombreCompleto: nombre.trim(), equipo: 'SIN_ASIGNAR', videoCelebracion: null, carta: null });
         }
     });
-    selectorJugadores.appendChild(btnOtro);
+    chipsSin.appendChild(btnOtro);
 
+    modalSelector.querySelector('.selector-cuerpo').scrollTop = 0;
     modalSelector.classList.add('visible');
 }
 
@@ -969,10 +1368,10 @@ document.getElementById('btn-gol-visitante').addEventListener('click', () => abr
 document.getElementById('btn-cancelar-selector').addEventListener('click', () => modalSelector.classList.remove('visible'));
 
 // ============================================================
-//  VIDEO
+//  CORTAR ANIMACIÓN / VÍDEO
 // ============================================================
-document.getElementById('btn-stop-video').addEventListener('click', () => {
-    publicarEstadoCompleto({ url: null, ts: Date.now() });
+document.getElementById('btn-cortar').addEventListener('click', () => {
+    publicarEstadoCompleto({ ts: Date.now(), cortar: true });
 });
 
 // ============================================================
@@ -996,7 +1395,7 @@ function refrescarListasGestion() {
         li.draggable = true; li.dataset.idx = idx;
         if (seleccionados.has(j)) li.classList.add('selected');
         li.addEventListener('click', (e) => {
-            if (e.target.classList.contains('btn-eliminar-jugador')) return;
+            if (e.target.closest('.btn-eliminar-jugador')) return;
             if (seleccionados.has(j)) { seleccionados.delete(j); li.classList.remove('selected'); }
             else { seleccionados.add(j); li.classList.add('selected'); }
         });
@@ -1056,12 +1455,18 @@ document.getElementById('btn-quitar').addEventListener('click', () => moverSelec
 
 document.getElementById('btn-nuevo-jugador').addEventListener('click', () => {
     const nombre = prompt('Nombre del nuevo jugador:', 'Invitado');
-    if (nombre && nombre.trim()) {
-        const videoUrl = prompt('URL de vídeo de celebración (dejar vacío para usar el por defecto):', '');
-        jugadoresDinamicos.push({ nombreCorto: nombre.trim().toUpperCase(), nombreCompleto: nombre.trim(), equipo: 'SIN_ASIGNAR', videoCelebracion: (videoUrl && videoUrl.trim()) ? videoUrl.trim() : null });
-        reconstruirJugadores(); refrescarListasGestion();
-        publicarEstadoCompleto();
-    }
+    if (!nombre || !nombre.trim()) return;
+    const videoUrl = prompt('URL del vídeo de celebración (opcional, déjalo vacío si no tiene):', '');
+    const cartaUrl = prompt('URL de la imagen de su carta (opcional, déjalo vacío si no tiene):', '');
+    const carta = (cartaUrl && cartaUrl.trim()) ? cartaUrl.trim() : null;
+    jugadoresDinamicos.push({
+        nombreCorto: nombre.trim().toUpperCase(), nombreCompleto: nombre.trim(), equipo: 'SIN_ASIGNAR',
+        videoCelebracion: (videoUrl && videoUrl.trim()) ? videoUrl.trim() : null,
+        carta
+    });
+    if (carta) generarMiniatura(carta);
+    reconstruirJugadores(); refrescarListasGestion();
+    publicarEstadoCompleto();
 });
 
 // ============================================================
@@ -1096,6 +1501,8 @@ async function iniciar() {
 
     if (!comandoCrono && !estadoLocal) enviarComando('configurar', 0, leerConfig());
     else publicarEstadoCompleto();
+
+    precargarMiniaturas();
 }
 
 iniciar();
