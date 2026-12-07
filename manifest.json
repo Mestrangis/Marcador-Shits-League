@@ -2,7 +2,7 @@
   "name": "Marcador Fútbol",
   "short_name": "Marcador",
   "description": "Panel de control del marcador deportivo — Shits League",
-  "start_url": "./panel.html",
+  "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#050a05",

@@ -1,7 +1,8 @@
-const CACHE_NAME = 'marcador-v1';
+const CACHE_NAME = 'marcador-v2';
 
 const ASSETS_TO_CACHE = [
-    './panel.html',
+    './',
+    './index.html',
     './overlay.html',
     './sync.js',
     './jugadores.json',
