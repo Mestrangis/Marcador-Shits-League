@@ -593,6 +593,101 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
 .p-pantalla button.activo.yt { background: #c4002b; color: #fff; }
 .p-pantalla button.error { color: var(--orange); }
 
+/* ====== JUGADORES ====== */
+input, textarea { -webkit-user-select: text; user-select: text; }
+.repo-estado {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; margin-bottom: 10px;
+    border-radius: 8px; font-size: 13px; font-weight: 700; line-height: 1.4;
+}
+.repo-estado.ok { background: rgba(0,230,118,.08); color: var(--green); border: 1px solid var(--green-dim); }
+.repo-estado.sucio { background: rgba(255,145,0,.1); color: var(--orange); border: 1px solid rgba(255,145,0,.5); }
+.fila-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.fila-botones > button {
+    flex: 1; min-height: 48px; padding: 8px 12px; font-size: 14px;
+    background: var(--surface2); color: var(--white); border: 1px solid var(--border);
+}
+.fila-botones > button:disabled { opacity: .45; }
+.fila-botones > .btn-primario { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+.fila-botones > .btn-guardar-repo { background: #3a2600; color: var(--orange); border-color: var(--orange); }
+.lista-jugadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin-top: 10px; }
+.fila-jugador {
+    justify-content: flex-start; gap: 10px;
+    min-height: 60px; padding: 6px 10px 6px 6px;
+    background: var(--surface2); color: var(--white); border: 1px solid var(--border);
+    text-align: left;
+}
+.fila-jugador .mini { width: 42px; aspect-ratio: var(--carta-ratio); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.fila-jugador .mini img { width: 100%; height: 100%; object-fit: contain; }
+.fila-jugador .mini.vacia { border: 1px dashed var(--border); border-radius: 6px; }
+.fila-jugador .datos { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fila-jugador .nombre { font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etiquetas { display: flex; gap: 4px; flex-wrap: wrap; }
+.etq { font-size: 10px; font-weight: 800; letter-spacing: .5px; padding: 2px 6px; border-radius: 4px; background: #0a140a; color: var(--muted); text-transform: uppercase; }
+.etq.verde { color: var(--green); }
+.etq.negro { color: #e0e0e0; background: #000; }
+.etq.nuevo { color: var(--orange); }
+.token-linea { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.token-linea b { color: var(--white); }
+.token-linea button { padding: 7px 12px; font-size: 12px; background: var(--surface2); color: var(--white); border: 1px solid var(--border); }
+.campo-texto {
+    width: 100%; padding: 11px 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface2); color: var(--white);
+    font-size: 15px; font-family: inherit;
+}
+.campo-texto:focus { outline: 1px solid var(--green); }
+.campos-cloudinary { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; }
+.campos-cloudinary label { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+/* ====== EDITOR DE JUGADOR ====== */
+#modal-editor { z-index: 1002; }
+.modal.editor { max-width: 900px; display: flex; flex-direction: column; gap: 12px; }
+.editor-cab { display: flex; align-items: center; gap: 10px; }
+.editor-cab h3 { margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-cuerpo { display: grid; grid-template-columns: 210px 1fr; gap: 18px; }
+.carta-preview {
+    width: 100%; aspect-ratio: var(--carta-ratio);
+    display: flex; align-items: center; justify-content: center;
+    border: 1px dashed var(--border); border-radius: 12px;
+    color: var(--muted); font-size: 13px; overflow: hidden;
+}
+.carta-preview img { width: 100%; height: 100%; object-fit: contain; }
+.editor-campos { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.campo { display: flex; flex-direction: column; gap: 6px; }
+.campo-titulo { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.segmentos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.segmentos button { min-height: 46px; font-size: 14px; background: var(--surface2); color: var(--white); border: 1px solid var(--border); }
+.segmentos.grandes button { min-height: 64px; font-size: 16px; }
+.segmentos button.activo { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+.galeria {
+    display: none;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px;
+    max-height: 230px; overflow-y: auto; padding: 6px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; color: var(--muted);
+}
+.galeria.visible { display: grid; }
+.galeria .mensaje { grid-column: 1 / -1; padding: 6px; line-height: 1.4; }
+.galeria button { flex-direction: column; gap: 2px; padding: 4px; font-size: 11px; background: transparent; color: var(--white); border: 1px solid transparent; }
+.galeria button img { width: 100%; aspect-ratio: var(--carta-ratio); object-fit: contain; }
+.galeria button.activo { border-color: var(--green); }
+.ed-error { color: var(--orange); font-size: 13px; line-height: 1.4; min-height: 1em; }
+.editor .modal-footer { flex-wrap: wrap; margin-top: 0; }
+.editor .modal-footer button { flex: 1; min-height: 52px; padding: 8px 12px; font-size: 14px; }
+#ed-probar { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+#ed-probar:disabled { opacity: .4; }
+#ed-anadir { background: var(--green); color: #000; }
+#ed-quitar { background: transparent; color: var(--red); border: 1px solid rgba(255,23,68,.4); }
+#ed-cerrar { background: var(--surface2); color: var(--white); border: 1px solid var(--border); }
+@media (max-width: 700px) {
+    .editor-cuerpo { grid-template-columns: 1fr; }
+    .editor-carta { width: 160px; margin: 0 auto; }
+    .dos-columnas { grid-template-columns: 1fr; }
+}
+#toast.ok { background: #062b14; color: var(--green); border-color: var(--green); }
+
 /* ====== TOAST ====== */
 #toast {
     display: none;
@@ -653,6 +748,8 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
     <symbol id="i-bandera" viewBox="0 0 24 24"><path d="M5 2.5h2.5V22H5zM8.5 3.5h11L17 8l2.5 4.5h-11z"/></symbol>
     <symbol id="i-altavoz" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3zM15 8.5v7a3.5 3.5 0 0 0 0-7z"/><path d="M15 3.5v2.6a6 6 0 0 1 0 11.8v2.6a8.6 8.6 0 0 0 0-17z"/></symbol>
     <symbol id="i-youtube" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 4.5h14a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4zM9.5 8.5v7l6-3.5z"/></symbol>
+    <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 2.5 18.5 9H14v6.5h-4V9H5.5zM3.5 17.5h17V21h-17z"/></symbol>
+    <symbol id="i-papelera" viewBox="0 0 24 24"><path d="M8.5 2.5h7l1 2H21V7H3V4.5h4.5zM4.5 8.5h15L18.3 21.5H5.7z"/></symbol>
     <symbol id="i-marcador" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4.5 8.5v7h6v-7zM13.5 8.5v7h6v-7z"/></symbol>
 </svg>
 <script>
@@ -744,6 +841,21 @@ function icono(nombre) {
         <button class="btn-gestion" id="btn-gestionar"><svg class="ico" aria-hidden="true"><use href="#i-engranaje"/></svg> Gestionar Verde / Negro</button>
     </div>
 
+    <div class="card" id="card-jugadores">
+        <div class="card-title">Jugadores</div>
+        <div class="repo-estado" id="repo-estado"></div>
+        <div class="fila-botones">
+            <button class="btn-primario" id="btn-nuevo-jugador-ed"><svg class="ico" aria-hidden="true"><use href="#i-mas"/></svg> Nuevo jugador</button>
+            <button class="btn-guardar-repo" id="btn-guardar-repo"><svg class="ico" aria-hidden="true"><use href="#i-subir"/></svg> Guardar en el repo</button>
+        </div>
+        <div class="lista-jugadores" id="lista-jugadores"></div>
+        <div class="token-linea">
+            <span>Token de GitHub: <b id="token-estado"></b></span>
+            <button id="btn-token">Poner token</button>
+            <button id="btn-borrar-token">Borrar token</button>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-title">Sonido</div>
         <label class="interruptor">
@@ -794,6 +906,17 @@ function icono(nombre) {
     </div>
 
     <div class="card">
+        <div class="card-title">Subidas a Cloudinary</div>
+        <div class="campos-cloudinary">
+            <label for="cld-nube">Nube:</label>
+            <input class="campo-texto" id="cld-nube" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <label for="cld-preset">Upload preset:</label>
+            <input class="campo-texto" id="cld-preset" placeholder="nombre del preset unsigned" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <p class="nota">Para los botones &laquo;Subir v&iacute;deo&raquo; y &laquo;Subir carta&raquo; del editor de jugadores. Se guarda solo en este dispositivo.</p>
+    </div>
+
+    <div class="card">
         <div class="card-title">Partido</div>
         <div style="display:flex;gap:10px;flex-direction:column">
             <button class="btn-sec danger" id="btn-reset-goles">Reset marcador 0-0</button>
@@ -823,6 +946,68 @@ function icono(nombre) {
     </div>
 </div>
 
+<div class="modal-overlay" id="modal-editor">
+    <div class="modal editor">
+        <div class="editor-cab">
+            <h3 id="editor-titulo">Jugador</h3>
+            <span class="etq" id="editor-origen"></span>
+        </div>
+        <div class="editor-cuerpo">
+            <div class="editor-carta">
+                <div class="carta-preview"><img id="ed-carta-img" alt=""><span id="ed-carta-vacia">Sin carta</span></div>
+            </div>
+            <div class="editor-campos">
+                <div class="dos-columnas">
+                    <label class="campo"><span class="campo-titulo">Nombre corto</span><input class="campo-texto" id="ed-corto" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+                    <label class="campo"><span class="campo-titulo">Nombre completo</span><input class="campo-texto" id="ed-completo" maxlength="40" autocomplete="off"></label>
+                </div>
+                <div class="campo">
+                    <span class="campo-titulo">Equipo</span>
+                    <div class="segmentos" id="ed-equipo">
+                        <button data-v="LOCAL">Verde</button>
+                        <button data-v="VISITANTE">Negro</button>
+                        <button data-v="SIN_ASIGNAR">Sin asignar</button>
+                    </div>
+                </div>
+                <div class="campo">
+                    <span class="campo-titulo">Carta</span>
+                    <input class="campo-texto" id="ed-carta" placeholder="assets/cartas/Nombre.png o una URL" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <div class="fila-botones">
+                        <button id="ed-elegir-carta">Elegir de assets/cartas</button>
+                        <button id="ed-subir-carta"><svg class="ico" aria-hidden="true"><use href="#i-subir"/></svg> Subir carta</button>
+                        <button id="ed-quitar-carta"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg> Quitar carta</button>
+                    </div>
+                    <div class="galeria" id="ed-galeria"></div>
+                </div>
+                <div class="campo">
+                    <span class="campo-titulo">V&iacute;deo de celebraci&oacute;n</span>
+                    <input class="campo-texto" id="ed-video" type="url" placeholder="https://res.cloudinary.com/..." autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <div class="fila-botones">
+                        <button id="ed-subir-video"><svg class="ico" aria-hidden="true"><use href="#i-subir"/></svg> Subir v&iacute;deo</button>
+                    </div>
+                </div>
+                <div class="campo">
+                    <span class="campo-titulo">Celebraci&oacute;n</span>
+                    <div class="segmentos grandes" id="ed-celebracion">
+                        <button data-v="animacion">Animaci&oacute;n</button>
+                        <button data-v="video">V&iacute;deo</button>
+                        <button data-v="mixto">Mixto</button>
+                    </div>
+                    <p class="nota" id="ed-nota-celebracion"></p>
+                </div>
+            </div>
+        </div>
+        <p class="ed-error" id="ed-error"></p>
+        <div class="modal-footer">
+            <button id="ed-probar"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg> Probar en el overlay</button>
+            <button id="ed-anadir"><svg class="ico" aria-hidden="true"><use href="#i-mas"/></svg> A&ntilde;adir jugador</button>
+            <button id="ed-quitar"><svg class="ico" aria-hidden="true"><use href="#i-papelera"/></svg> Quitar jugador</button>
+            <button id="ed-cerrar">Cerrar</button>
+        </div>
+    </div>
+</div>
+<input type="file" id="ed-archivo" hidden>
+
 <div class="selector-overlay" id="modal-selector">
     <h3 id="selector-titulo"></h3>
     <div class="selector-cuerpo">
@@ -847,6 +1032,7 @@ function icono(nombre) {
 <script type="module">
 import { publicarEstado, leerEstado, onEstadoActualizado, publicarComandoCrono, onComandoCrono, onConexionCambiada, onSolicitudEstado, solicitarEstado, publicarSonido, onSonido, onAviso } from './sync.js';
 import { segundosBrutos, estadoReloj, momentoFinParte, formatoTiempo, formatoDescuento } from './reloj.js';
+import { leerToken, guardarToken, borrarToken, listarCartas, guardarJugadoresEnRepo, leerConfigCloudinary, guardarConfigCloudinary, subirACloudinary } from './servicios.js';
 
 // ============================================================
 //  TABS
@@ -985,36 +1171,96 @@ document.getElementById('btn-restablecer-pantalla').addEventListener('click', ()
 });
 
 // ============================================================
-//  DATOS DE JUGADORES
+//  PLANTILLA DE JUGADORES
+//  `jugadores` es la lista completa del partido (los de jugadores.json y los
+//  añadidos). Se sincroniza entera por Ably en `estado.plantilla`.
+//  `referenciaRepo` describe cómo está jugadores.json en el repo, para saber
+//  si hay cambios sin guardar (el equipo no cuenta: es cosa de cada partido).
 // ============================================================
-let jugadoresBase = [];
-let jugadoresDinamicos = [];
+const CELEBRACIONES = ['animacion', 'video', 'mixto'];
+const MARGEN_GITHUB_PAGES = 10 * 60 * 1000;   // tras guardar, GitHub Pages tarda un poco en servir el archivo nuevo
+
 let jugadores = [];
+let jugadoresRepo = [];      // tal y como vienen de jugadores.json
+let repoSerArchivo = '';     // jugadores.json servido por GitHub Pages, serializado
+let referenciaRepo = '';     // lo último que se sabe que está en el repo
+let guardadoTs = 0;          // cuándo se guardó por última vez desde un panel
 let videoCelebracionDefault = null;
+
+function nuevoId() { return 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function normalizarJugador(j, origen) {
+    const equipo = ['LOCAL', 'VISITANTE'].includes(j.equipo) ? j.equipo : 'SIN_ASIGNAR';
+    return {
+        id: j.id || nuevoId(),
+        nombreCorto: String(j.nombreCorto || '').trim().toUpperCase(),
+        nombreCompleto: String(j.nombreCompleto || j.nombreCorto || '').trim(),
+        equipo,
+        equipoRepo: j.equipoRepo || (origen === 'repo' ? equipo : 'SIN_ASIGNAR'),
+        videoCelebracion: j.videoCelebracion || null,
+        carta: j.carta || null,
+        celebracion: CELEBRACIONES.includes(j.celebracion) ? j.celebracion : 'animacion',
+        origen: j.origen || origen || 'nuevo'
+    };
+}
+
+function serializarRepo(lista) {
+    return JSON.stringify(lista.map(j => [j.nombreCorto, j.nombreCompleto, j.videoCelebracion || null, j.carta || null, j.celebracion || 'animacion']));
+}
+
+function hayCambiosSinGuardar() { return serializarRepo(jugadores) !== referenciaRepo; }
+
+// Lo que se usa de verdad: 'video' o 'mixto' solo si hay vídeo
+function celebracionEfectiva(j) {
+    return (j.celebracion === 'video' || j.celebracion === 'mixto') && j.videoCelebracion ? j.celebracion : 'animacion';
+}
 
 async function cargarJugadores() {
     try {
-        const resp = await fetch('jugadores.json');
+        const resp = await fetch('jugadores.json', { cache: 'no-store' });
         const data = await resp.json();
         videoCelebracionDefault = data.videoCelebracionDefault || null;
-        jugadoresBase = data.jugadores.map(j => ({
-            nombreCorto: j.nombreCorto, nombreCompleto: j.nombreCompleto,
-            equipo: j.equipo || 'SIN_ASIGNAR', videoCelebracion: j.videoCelebracion || null,
-            carta: j.carta || null
-        }));
+        jugadoresRepo = (data.jugadores || []).map(j => normalizarJugador(j, 'repo'));
     } catch (e) { console.error('Error cargando jugadores.json:', e); }
-    reconstruirJugadores();
+    repoSerArchivo = serializarRepo(jugadoresRepo);
+    referenciaRepo = repoSerArchivo;
+    jugadores = jugadoresRepo.map(j => ({ ...j }));
 }
 
-function reconstruirJugadores(asignaciones) {
-    jugadores = [...jugadoresBase.map(j => ({ ...j })), ...jugadoresDinamicos.map(j => ({ ...j }))];
-    if (asignaciones) jugadores.forEach(j => { if (asignaciones[j.nombreCorto] !== undefined) j.equipo = asignaciones[j.nombreCorto]; });
+// Si jugadores.json ha cambiado fuera del panel (a mano) y el partido no tiene
+// cambios propios sin guardar, se usa el archivo nuevo conservando los equipos.
+function reconciliarConRepo() {
+    if (referenciaRepo === repoSerArchivo) return;
+    if (Date.now() - guardadoTs < MARGEN_GITHUB_PAGES) return;
+    if (hayCambiosSinGuardar()) return;
+    const equipos = {};
+    jugadores.forEach(j => { equipos[j.nombreCorto] = j.equipo; });
+    jugadores = jugadoresRepo.map(j => ({ ...j, equipo: equipos[j.nombreCorto] || j.equipo }));
+    referenciaRepo = repoSerArchivo;
 }
 
-function getAsignaciones() {
-    const map = {};
-    jugadores.forEach(j => { map[j.nombreCorto] = j.equipo; });
-    return map;
+function restaurarPlantillaDelRepo() {
+    if (Date.now() - guardadoTs < MARGEN_GITHUB_PAGES) {
+        jugadores.forEach(j => { j.equipo = j.equipoRepo || 'SIN_ASIGNAR'; });
+        return;
+    }
+    jugadores = jugadoresRepo.map(j => ({ ...j }));
+    referenciaRepo = repoSerArchivo;
+}
+
+// Cambia el nombre en los goleadores del partido actual (también "NOMBRE (PP)")
+function renombrarGoleador(viejo, nuevo) {
+    const mapa = n => n === viejo ? nuevo : n === viejo + ' (PP)' ? nuevo + ' (PP)' : n;
+    [registroGolesLocal, registroGolesVisitante].forEach(reg => {
+        Object.keys(reg).forEach(k => {
+            const nk = mapa(k);
+            if (nk !== k) { reg[nk] = (reg[nk] || []).concat(reg[k]); delete reg[k]; }
+        });
+    });
+    historialLocal = historialLocal.map(mapa);
+    historialVisitante = historialVisitante.map(mapa);
+    ordenDisplayLocal = [...new Set(ordenDisplayLocal.map(mapa))];
+    ordenDisplayVisitante = [...new Set(ordenDisplayVisitante.map(mapa))];
 }
 
 // --- Miniaturas de las cartas (se generan una vez para no cargar los PNG grandes en el selector) ---
@@ -1209,7 +1455,7 @@ function publicarEstadoCompleto(golEvento) {
         parte: config.parteActual + 'ª PARTE', colorMarcador,
         goleadoresLocal: ordenDisplayLocal.map(n => ({ nombre: n, minutos: registroGolesLocal[n] || [] })),
         goleadoresVisitante: ordenDisplayVisitante.map(n => ({ nombre: n, minutos: registroGolesVisitante[n] || [] })),
-        comandoCrono, jugadoresDinamicos, asignaciones: getAsignaciones(),
+        comandoCrono, plantilla: jugadores, referenciaRepo, guardadoTs,
         _panel: { golesLocal, golesVisitante, registroGolesLocal, registroGolesVisitante, historialLocal, historialVisitante, ordenDisplayLocal, ordenDisplayVisitante, colorMarcador }
     };
     if (golEvento !== undefined) estado.golEvento = golEvento;
@@ -1242,8 +1488,16 @@ function aplicarEstadoRemoto(estado) {
     }
 
     if (estado.comandoCrono) aplicarComandoCronoLocal(estado.comandoCrono);
-    if (estado.jugadoresDinamicos) jugadoresDinamicos = estado.jugadoresDinamicos;
-    if (estado.asignaciones) reconstruirJugadores(estado.asignaciones);
+    if (estado.plantilla) {
+        jugadores = estado.plantilla.map(j => normalizarJugador(j));
+        if (estado.referenciaRepo) referenciaRepo = estado.referenciaRepo;
+        guardadoTs = Math.max(guardadoTs, estado.guardadoTs || 0);
+    } else if (estado.asignaciones || estado.jugadoresDinamicos) {
+        // Estado de una versión anterior del panel
+        jugadores = [...jugadoresRepo.map(j => ({ ...j })), ...(estado.jugadoresDinamicos || []).map(j => normalizarJugador(j, 'nuevo'))];
+        if (estado.asignaciones) jugadores.forEach(j => { if (estado.asignaciones[j.nombreCorto] !== undefined) j.equipo = estado.asignaciones[j.nombreCorto]; });
+    }
+    if (estado.plantilla || estado.asignaciones) jugadoresActualizadosDesdeFuera();
 
     if (estado.pantalla) {
         pantallaConfig = estado.pantalla;
@@ -1321,18 +1575,24 @@ function agregarGol(esLocal, jugador) {
     if (esLocal) golesLocal++; else golesVisitante++;
     actualizarMonitorMarcador();
 
-    // El overlay decide: vídeo propio > carta > vídeo por defecto > animación genérica
-    publicarEstadoCompleto({
+    publicarEstadoCompleto(crearEventoGol(jugador, esLocal, enPropia, minuto));
+    sonar('bocina');
+}
+
+// Datos que necesita el overlay para celebrar el gol (él decide cómo, según `celebracion`)
+function crearEventoGol(jugador, esLocal, enPropia, minuto, prueba) {
+    return {
         ts: Date.now(),
         nombre: jugador.nombreCorto,
         minuto,
         lado: esLocal ? 'LOCAL' : 'VISITANTE',
-        enPropia,
+        enPropia: !!enPropia,
         video: jugador.videoCelebracion || null,
         carta: jugador.carta || null,
-        videoDefault: videoCelebracionDefault || null
-    });
-    sonar('bocina');
+        celebracion: celebracionEfectiva(jugador),
+        videoDefault: videoCelebracionDefault || null,
+        prueba: !!prueba
+    };
 }
 
 function deshacerGol(esLocal) {
@@ -1369,13 +1629,13 @@ document.getElementById('btn-undo-visitante').addEventListener('click', () => de
 document.getElementById('btn-reset-goles').addEventListener('click', resetGoles);
 
 document.getElementById('btn-reset-partido').addEventListener('click', () => {
-    if (!confirm('¿Seguro? Esto borra el marcador, goleadores y jugadores añadidos.')) return;
+    if (!confirm('¿Seguro? Esto borra el marcador, los goleadores y los cambios de jugadores que no estén guardados en el repo.')) return;
     golesLocal = 0; golesVisitante = 0;
     registroGolesLocal = {}; registroGolesVisitante = {};
     historialLocal = []; historialVisitante = [];
     ordenDisplayLocal = []; ordenDisplayVisitante = [];
-    jugadoresDinamicos = [];
-    reconstruirJugadores();
+    restaurarPlantillaDelRepo();
+    jugadoresActualizadosDesdeFuera();
     actualizarMonitorMarcador();
     enviarComando('configurar', 0, leerConfig());
 });
@@ -1491,9 +1751,10 @@ const ytEstadoEl = document.getElementById('yt-estado');
 const ytErrorEl = document.getElementById('yt-error');
 const ytRecientesEl = document.getElementById('yt-recientes');
 
-function mostrarToast(texto) {
+function mostrarToast(texto, tipo) {
     const t = document.getElementById('toast');
     t.textContent = texto;
+    t.classList.toggle('ok', tipo === 'ok');
     t.classList.add('visible');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('visible'), 7000);
@@ -1664,18 +1925,17 @@ function refrescarListasGestion() {
         li.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', String(idx)); e.dataTransfer.effectAllowed = 'move'; li.classList.add('dragging'); });
         li.addEventListener('dragend', () => li.classList.remove('dragging'));
 
-        const esDinamico = jugadoresDinamicos.some(d => d.nombreCorto === j.nombreCorto);
-        if (esDinamico) {
+        if (j.origen === 'nuevo') {
             const btnDel = document.createElement('button');
             btnDel.className = 'btn-eliminar-jugador';
             btnDel.innerHTML = icono('cerrar');
             btnDel.setAttribute('aria-label', 'Eliminar jugador');
             btnDel.addEventListener('click', (e) => {
                 e.stopPropagation();
-                jugadoresDinamicos = jugadoresDinamicos.filter(d => d.nombreCorto !== j.nombreCorto);
+                jugadores = jugadores.filter(x => x !== j);
                 seleccionados.delete(j);
-                reconstruirJugadores();
                 refrescarListasGestion();
+                refrescarListaJugadores();
                 publicarEstadoCompleto();
             });
             li.appendChild(btnDel);
@@ -1715,21 +1975,334 @@ document.getElementById('btn-a-verde').addEventListener('click', () => moverSele
 document.getElementById('btn-a-negro').addEventListener('click', () => moverSeleccionados('VISITANTE'));
 document.getElementById('btn-quitar').addEventListener('click', () => moverSeleccionados('SIN_ASIGNAR'));
 
-document.getElementById('btn-nuevo-jugador').addEventListener('click', () => {
-    const nombre = prompt('Nombre del nuevo jugador:', 'Invitado');
-    if (!nombre || !nombre.trim()) return;
-    const videoUrl = prompt('URL del vídeo de celebración (opcional, déjalo vacío si no tiene):', '');
-    const cartaUrl = prompt('URL de la imagen de su carta (opcional, déjalo vacío si no tiene):', '');
-    const carta = (cartaUrl && cartaUrl.trim()) ? cartaUrl.trim() : null;
-    jugadoresDinamicos.push({
-        nombreCorto: nombre.trim().toUpperCase(), nombreCompleto: nombre.trim(), equipo: 'SIN_ASIGNAR',
-        videoCelebracion: (videoUrl && videoUrl.trim()) ? videoUrl.trim() : null,
-        carta
+document.getElementById('btn-nuevo-jugador').addEventListener('click', () => abrirEditor(null));
+
+// ============================================================
+//  TARJETA "JUGADORES" Y GUARDADO EN EL REPO
+// ============================================================
+const listaJugadoresEl = document.getElementById('lista-jugadores');
+const repoEstadoEl = document.getElementById('repo-estado');
+const btnGuardarRepo = document.getElementById('btn-guardar-repo');
+const NOMBRE_CELEBRACION = { animacion: 'Animación', video: 'Vídeo', mixto: 'Mixto' };
+
+function miniaturaLista(url) {
+    const v = url ? miniaturas.get(url) : null;
+    return typeof v === 'string' ? v : null;
+}
+
+function refrescarListaJugadores() {
+    listaJugadoresEl.innerHTML = '';
+    jugadores.forEach(j => {
+        const b = document.createElement('button');
+        b.className = 'fila-jugador';
+        const mini = document.createElement('span');
+        const src = miniaturaLista(j.carta);
+        mini.className = 'mini' + (src ? '' : ' vacia');
+        if (src) { const img = document.createElement('img'); img.src = src; img.alt = ''; mini.appendChild(img); }
+        else if (j.carta) generarMiniatura(j.carta).then(u => { if (u) refrescarListaJugadores(); });
+        const datos = document.createElement('span');
+        datos.className = 'datos';
+        const nombre = document.createElement('span');
+        nombre.className = 'nombre';
+        nombre.textContent = j.nombreCorto;
+        const etqs = document.createElement('span');
+        etqs.className = 'etiquetas';
+        const eq = j.equipo === 'LOCAL' ? ['verde', 'Verde'] : j.equipo === 'VISITANTE' ? ['negro', 'Negro'] : ['', 'Sin equipo'];
+        etqs.innerHTML = `<span class="etq ${eq[0]}">${eq[1]}</span><span class="etq">${NOMBRE_CELEBRACION[celebracionEfectiva(j)]}</span>`
+            + (j.origen === 'nuevo' ? '<span class="etq nuevo">Nuevo</span>' : '');
+        datos.append(nombre, etqs);
+        b.append(mini, datos);
+        b.addEventListener('click', () => abrirEditor(j));
+        listaJugadoresEl.appendChild(b);
     });
-    if (carta) generarMiniatura(carta);
-    reconstruirJugadores(); refrescarListasGestion();
+    actualizarEstadoRepo();
+}
+
+function actualizarEstadoRepo() {
+    const sucio = hayCambiosSinGuardar();
+    const hayToken = !!leerToken();
+    repoEstadoEl.className = 'repo-estado ' + (sucio ? 'sucio' : 'ok');
+    repoEstadoEl.textContent = !sucio
+        ? 'Todo guardado en el repo'
+        : hayToken
+            ? 'Cambios sin guardar en el repo'
+            : 'Cambios sin guardar en el repo. Este dispositivo no tiene token de GitHub: los cambios solo duran este partido.';
+    btnGuardarRepo.disabled = !sucio;
+    document.getElementById('token-estado').textContent = hayToken ? 'guardado en este dispositivo' : 'no configurado';
+    document.getElementById('btn-token').textContent = hayToken ? 'Cambiar token' : 'Poner token';
+    document.getElementById('btn-borrar-token').style.display = hayToken ? '' : 'none';
+}
+
+// Tras recibir jugadores de otro panel o restaurarlos: refresca todo lo que los muestra
+function jugadoresActualizadosDesdeFuera() {
+    if (editando && !editandoNuevo) {
+        const mismo = jugadores.find(x => x.id === editando.id);
+        if (mismo) { editando = mismo; pintarEditor(); }
+        else cerrarEditor();
+    }
+    if (modalGestion.classList.contains('visible')) { seleccionados.clear(); refrescarListasGestion(); }
+    refrescarListaJugadores();
+}
+
+// Algo ha cambiado en este panel: se refresca y se envía a todos
+function jugadoresCambiados() {
+    if (modalGestion.classList.contains('visible')) refrescarListasGestion();
+    refrescarListaJugadores();
     publicarEstadoCompleto();
+}
+
+function pedirToken() {
+    const t = prompt('Pega tu token de GitHub (fine-grained, con permiso de escritura en "Contents" de este repo).\nSe guarda solo en este dispositivo.');
+    if (!t || !t.trim()) return false;
+    guardarToken(t);
+    actualizarEstadoRepo();
+    return true;
+}
+
+async function guardarEnRepo() {
+    if (!leerToken() && !pedirToken()) return;
+    const textoBoton = btnGuardarRepo.innerHTML;
+    btnGuardarRepo.disabled = true;
+    btnGuardarRepo.textContent = 'Guardando…';
+    try {
+        const lista = jugadores.map(j => ({
+            nombreCorto: j.nombreCorto,
+            nombreCompleto: j.nombreCompleto,
+            equipo: j.equipoRepo || 'SIN_ASIGNAR',
+            videoCelebracion: j.videoCelebracion || null,
+            carta: j.carta || null,
+            celebracion: j.celebracion || 'animacion'
+        }));
+        await guardarJugadoresEnRepo(datos => ({ ...datos, jugadores: lista }), 'Editar jugadores desde el panel');
+        jugadores.forEach(j => { j.origen = 'repo'; });
+        jugadoresRepo = jugadores.map(j => ({ ...j, equipo: j.equipoRepo || 'SIN_ASIGNAR' }));
+        referenciaRepo = serializarRepo(jugadores);
+        repoSerArchivo = referenciaRepo;
+        guardadoTs = Date.now();
+        mostrarToast('Guardado en el repo. GitHub Pages tarda uno o dos minutos en mostrar los cambios.', 'ok');
+        jugadoresCambiados();
+    } catch (e) {
+        mostrarToast('No se ha podido guardar: ' + e.message);
+    } finally {
+        btnGuardarRepo.innerHTML = textoBoton;
+        actualizarEstadoRepo();
+    }
+}
+
+btnGuardarRepo.addEventListener('click', guardarEnRepo);
+document.getElementById('btn-token').addEventListener('click', pedirToken);
+document.getElementById('btn-borrar-token').addEventListener('click', () => {
+    if (!confirm('¿Borrar el token de GitHub de este dispositivo?')) return;
+    borrarToken();
+    actualizarEstadoRepo();
 });
+document.getElementById('btn-nuevo-jugador-ed').addEventListener('click', () => abrirEditor(null));
+
+// --- Configuración de Cloudinary (solo este dispositivo) ---
+const cldNube = document.getElementById('cld-nube');
+const cldPreset = document.getElementById('cld-preset');
+(() => { const c = leerConfigCloudinary(); cldNube.value = c.nube; cldPreset.value = c.preset; })();
+[cldNube, cldPreset].forEach(el => el.addEventListener('change', () => guardarConfigCloudinary({ nube: cldNube.value, preset: cldPreset.value })));
+
+// ============================================================
+//  EDITOR DE JUGADOR
+// ============================================================
+const modalEditor = document.getElementById('modal-editor');
+const edCorto = document.getElementById('ed-corto');
+const edCompleto = document.getElementById('ed-completo');
+const edCarta = document.getElementById('ed-carta');
+const edVideo = document.getElementById('ed-video');
+const edCartaImg = document.getElementById('ed-carta-img');
+const edCartaVacia = document.getElementById('ed-carta-vacia');
+const edGaleria = document.getElementById('ed-galeria');
+const edError = document.getElementById('ed-error');
+const edArchivo = document.getElementById('ed-archivo');
+
+let editando = null;        // jugador que se edita (o borrador si es nuevo)
+let editandoNuevo = false;
+
+function abrirEditor(j) {
+    editandoNuevo = !j;
+    editando = j || normalizarJugador({ nombreCorto: '', nombreCompleto: '' }, 'nuevo');
+    edError.textContent = '';
+    edGaleria.classList.remove('visible');
+    edGaleria.innerHTML = '';
+    pintarEditor();
+    modalEditor.classList.add('visible');
+    if (editandoNuevo) setTimeout(() => edCorto.focus(), 50);
+}
+
+function cerrarEditor() {
+    modalEditor.classList.remove('visible');
+    editando = null;
+    editandoNuevo = false;
+}
+
+function pintarEditor() {
+    const j = editando;
+    document.getElementById('editor-titulo').textContent = editandoNuevo ? 'Nuevo jugador' : j.nombreCorto;
+    const origen = document.getElementById('editor-origen');
+    origen.textContent = editandoNuevo ? '' : j.origen === 'repo' ? 'En el repo' : 'Nuevo: no está en el repo';
+    origen.className = 'etq' + (j.origen === 'nuevo' && !editandoNuevo ? ' nuevo' : '');
+    origen.style.display = editandoNuevo ? 'none' : '';
+    if (document.activeElement !== edCorto) edCorto.value = j.nombreCorto;
+    if (document.activeElement !== edCompleto) edCompleto.value = j.nombreCompleto;
+    if (document.activeElement !== edCarta) edCarta.value = j.carta || '';
+    if (document.activeElement !== edVideo) edVideo.value = j.videoCelebracion || '';
+    document.querySelectorAll('#ed-equipo button').forEach(b => b.classList.toggle('activo', b.dataset.v === j.equipo));
+    document.querySelectorAll('#ed-celebracion button').forEach(b => b.classList.toggle('activo', b.dataset.v === j.celebracion));
+    document.getElementById('ed-nota-celebracion').textContent =
+        j.celebracion !== 'animacion' && !j.videoCelebracion ? 'No tiene vídeo de celebración: se usará la animación.' : '';
+    if (j.carta) {
+        if (edCartaImg.getAttribute('src') !== j.carta) edCartaImg.src = j.carta;
+        edCartaImg.style.display = ''; edCartaVacia.style.display = 'none';
+    } else {
+        edCartaImg.removeAttribute('src');
+        edCartaImg.style.display = 'none'; edCartaVacia.style.display = ''; edCartaVacia.textContent = 'Sin carta';
+    }
+    document.getElementById('ed-probar').disabled = editandoNuevo;
+    document.getElementById('ed-anadir').style.display = editandoNuevo ? '' : 'none';
+    document.getElementById('ed-quitar').style.display = editandoNuevo ? 'none' : '';
+}
+
+edCartaImg.addEventListener('error', () => {
+    if (!edCartaImg.getAttribute('src')) return;
+    edCartaImg.style.display = 'none';
+    edCartaVacia.style.display = '';
+    edCartaVacia.textContent = 'No se puede cargar la imagen';
+});
+
+function validarNombreCorto(valor) {
+    const n = valor.trim().toUpperCase();
+    if (!n) return { error: 'El nombre corto no puede estar vacío.' };
+    if (jugadores.some(o => o !== editando && o.nombreCorto === n)) return { error: 'Ya hay un jugador que se llama ' + n + '.' };
+    return { nombre: n };
+}
+
+// Aplica un cambio al jugador al momento (y lo sincroniza si ya está en la lista)
+function aplicarCambio(cambio) {
+    const j = editando;
+    if (!j) return;
+    edError.textContent = '';
+    if ('nombreCorto' in cambio) {
+        const v = validarNombreCorto(cambio.nombreCorto);
+        if (v.error) { edError.textContent = v.error; edCorto.value = j.nombreCorto; return; }
+        if (v.nombre === j.nombreCorto) return;
+        if (!editandoNuevo) renombrarGoleador(j.nombreCorto, v.nombre);
+        cambio.nombreCorto = v.nombre;
+        edCorto.value = v.nombre;
+    }
+    Object.assign(j, cambio);
+    if (j.carta) generarMiniatura(j.carta);
+    pintarEditor();
+    if (!editandoNuevo) jugadoresCambiados();
+}
+
+edCorto.addEventListener('change', () => aplicarCambio({ nombreCorto: edCorto.value }));
+edCompleto.addEventListener('change', () => aplicarCambio({ nombreCompleto: edCompleto.value.trim() }));
+edCarta.addEventListener('change', () => aplicarCambio({ carta: edCarta.value.trim() || null }));
+edVideo.addEventListener('change', () => aplicarCambio({ videoCelebracion: edVideo.value.trim() || null }));
+document.querySelectorAll('#ed-equipo button').forEach(b => b.addEventListener('click', () => aplicarCambio({ equipo: b.dataset.v })));
+document.querySelectorAll('#ed-celebracion button').forEach(b => b.addEventListener('click', () => aplicarCambio({ celebracion: b.dataset.v })));
+document.getElementById('ed-quitar-carta').addEventListener('click', () => aplicarCambio({ carta: null }));
+
+document.getElementById('ed-anadir').addEventListener('click', () => {
+    const v = validarNombreCorto(edCorto.value);
+    if (v.error) { edError.textContent = v.error; edCorto.focus(); return; }
+    const j = editando;
+    j.nombreCorto = v.nombre;
+    j.nombreCompleto = edCompleto.value.trim() || v.nombre.charAt(0) + v.nombre.slice(1).toLowerCase();
+    j.carta = edCarta.value.trim() || null;
+    j.videoCelebracion = edVideo.value.trim() || null;
+    jugadores.push(j);
+    editandoNuevo = false;
+    edCorto.value = j.nombreCorto;
+    edCompleto.value = j.nombreCompleto;
+    pintarEditor();
+    jugadoresCambiados();
+});
+
+document.getElementById('ed-quitar').addEventListener('click', () => {
+    const j = editando;
+    if (j.origen === 'repo' && !confirm(`¿Quitar a ${j.nombreCorto}? Está en jugadores.json: si luego guardas en el repo, desaparecerá también de allí.`)) return;
+    jugadores = jugadores.filter(x => x !== j);
+    seleccionados.delete(j);
+    cerrarEditor();
+    jugadoresCambiados();
+});
+
+document.getElementById('ed-cerrar').addEventListener('click', cerrarEditor);
+
+// Lanza su celebración en el overlay sin sumar ningún gol
+document.getElementById('ed-probar').addEventListener('click', () => {
+    const j = editando;
+    publicarEstadoCompleto(crearEventoGol(j, j.equipo !== 'VISITANTE', false, obtenerMinutoGol(), true));
+    mostrarToast('Celebración de ' + j.nombreCorto + ' enviada al overlay', 'ok');
+});
+
+// --- Elegir carta de assets/cartas (API de GitHub) ---
+document.getElementById('ed-elegir-carta').addEventListener('click', async () => {
+    if (edGaleria.classList.contains('visible')) { edGaleria.classList.remove('visible'); return; }
+    edGaleria.innerHTML = '<div class="mensaje">Cargando las cartas del repo…</div>';
+    edGaleria.classList.add('visible');
+    let cartas;
+    try { cartas = await listarCartas(); }
+    catch (e) {
+        edGaleria.innerHTML = '';
+        const m = document.createElement('div');
+        m.className = 'mensaje';
+        m.textContent = 'No se ha podido listar assets/cartas (' + e.message + '). Pega la ruta en el campo de arriba, por ejemplo assets/cartas/Nombre.png, o una URL.';
+        edGaleria.appendChild(m);
+        return;
+    }
+    edGaleria.innerHTML = '';
+    for (const c of cartas) {
+        const b = document.createElement('button');
+        b.className = editando && editando.carta === c.ruta ? 'activo' : '';
+        const img = document.createElement('img');
+        img.alt = '';
+        const nombre = document.createElement('span');
+        nombre.textContent = c.nombre;
+        b.append(img, nombre);
+        b.addEventListener('click', () => { aplicarCambio({ carta: c.ruta }); edGaleria.classList.remove('visible'); });
+        edGaleria.appendChild(b);
+        generarMiniatura(c.ruta).then(u => { if (u) img.src = u; });
+    }
+    if (!cartas.length) edGaleria.innerHTML = '<div class="mensaje">No hay imágenes en assets/cartas.</div>';
+});
+
+// --- Subidas a Cloudinary ---
+let subida = null;   // { tipo: 'image' | 'video', boton }
+
+function elegirArchivo(tipo, boton) {
+    subida = { tipo, boton };
+    edArchivo.accept = tipo === 'image' ? 'image/*' : 'video/*';
+    edArchivo.value = '';
+    edArchivo.click();
+}
+
+edArchivo.addEventListener('change', async () => {
+    const archivo = edArchivo.files && edArchivo.files[0];
+    if (!archivo || !subida || !editando) return;
+    const { tipo, boton } = subida;
+    const jugador = editando;
+    const textoBoton = boton.innerHTML;
+    boton.disabled = true;
+    edError.textContent = '';
+    try {
+        const url = await subirACloudinary(archivo, tipo, f => { boton.textContent = 'Subiendo… ' + Math.round(f * 100) + ' %'; });
+        if (editando === jugador) aplicarCambio(tipo === 'image' ? { carta: url } : { videoCelebracion: url });
+        mostrarToast(tipo === 'image' ? 'Carta subida' : 'Vídeo subido', 'ok');
+    } catch (e) {
+        edError.textContent = 'No se ha podido subir: ' + e.message;
+    } finally {
+        boton.disabled = false;
+        boton.innerHTML = textoBoton;
+    }
+});
+
+document.getElementById('ed-subir-carta').addEventListener('click', (e) => elegirArchivo('image', e.currentTarget));
+document.getElementById('ed-subir-video').addEventListener('click', (e) => elegirArchivo('video', e.currentTarget));
 
 // ============================================================
 //  INDICADOR DE CONEXIÓN
@@ -1759,12 +2332,14 @@ async function iniciar() {
     });
     resolverBootstrap = null;
 
+    reconciliarConRepo();
+    jugadoresActualizadosDesdeFuera();
     bootstrapCompleto = true;
 
     if (!comandoCrono && !estadoLocal) enviarComando('configurar', 0, leerConfig());
     else publicarEstadoCompleto();
 
-    precargarMiniaturas();
+    precargarMiniaturas().then(refrescarListaJugadores);
 }
 
 iniciar();

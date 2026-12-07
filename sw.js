@@ -1,4 +1,4 @@
-const CACHE_NAME = 'marcador-v4';
+const CACHE_NAME = 'marcador-v5';
 
 const ASSETS_TO_CACHE = [
     './',
@@ -6,6 +6,7 @@ const ASSETS_TO_CACHE = [
     './overlay.html',
     './sync.js',
     './reloj.js',
+    './servicios.js',
     './assets/sonidos/bocina.mp3',
     './assets/sonidos/pitido.mp3',
     './jugadores.json',

@@ -303,6 +303,23 @@ body:hover #btn-fullscreen { opacity: 1; }
 #gol-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 #gol-particulas { position: absolute; inset: 0; pointer-events: none; }
 
+/* Mixto: el vídeo de celebración va de fondo (desenfocado y oscurecido) y la animación encima */
+#capa-video.mixto { z-index: 80; }
+#capa-video.mixto video { filter: blur(4px) brightness(.6); transform: scale(1.03); }
+#capa-gol.mixto .gol-fondo {
+    background: radial-gradient(ellipse 60% 55% at 50% 42%, color-mix(in srgb, var(--color-equipo) 18%, transparent) 0%, transparent 70%);
+}
+
+/* En propia puerta: todo gris, apagado */
+#capa-gol.en-propia .gol-fondo {
+    background:
+        radial-gradient(ellipse 60% 55% at 50% 45%, rgba(150,150,150,.10) 0%, transparent 70%),
+        rgba(8,8,8,.95);
+}
+#capa-gol.en-propia #gol-texto { color: #5f5f5f; text-shadow: 0 8px 30px rgba(0,0,0,.9); }
+#capa-gol.en-propia #gol-nombre { color: #d6d6d6; text-shadow: 0 6px 20px rgba(0,0,0,.8); }
+#capa-gol.en-propia #gol-minuto { color: #8a8a8a; }
+
 /* --- YOUTUBE: ocupa exactamente la zona segura, por debajo del lienzo --- */
 #zona-youtube {
     position: absolute;
@@ -643,46 +660,97 @@ function renderizarGoleadores(contenedor, lista, lado) {
 // ============================================================
 let fadeTimeout = null;
 
-function reproducirVideo(url, alFallar) {
+// alFallar: si el vídeo no se puede reproducir. alAcabar: sustituye al fundido normal del final.
+function reproducirVideo(url, alFallar, alAcabar) {
     if (fadeTimeout) { clearTimeout(fadeTimeout); fadeTimeout = null; }
     videoEl.src = url;
     capaVideo.style.display = 'block';
     capaVideo.style.opacity = '0';
     capaVideo.style.transition = 'opacity 0.5s ease';
     videoEl.load();
-    videoEl.play().then(() => { capaVideo.style.opacity = '1'; }).catch(() => {
+    let resuelto = false;
+    const fallo = () => {
+        if (resuelto) return;
+        resuelto = true;
         capaVideo.style.display = 'none';
         if (alFallar) alFallar();
-    });
-    videoEl.onended = () => {
-        capaVideo.style.transition = 'opacity 0.8s ease';
-        capaVideo.style.opacity = '0';
-        fadeTimeout = setTimeout(() => { capaVideo.style.display = 'none'; videoEl.src = ''; }, 800);
     };
+    videoEl.play().then(() => { capaVideo.style.opacity = '1'; }).catch(fallo);
+    videoEl.onended = () => {
+        if (resuelto) return;
+        resuelto = true;
+        if (alAcabar) { alAcabar(); return; }
+        ocultarVideo(800);
+    };
+    videoEl.onerror = () => { if (videoEl.getAttribute('src')) fallo(); };
+}
+
+function ocultarVideo(ms) {
+    capaVideo.style.transition = `opacity ${ms}ms ease`;
+    capaVideo.style.opacity = '0';
+    fadeTimeout = setTimeout(() => { fadeTimeout = null; detenerVideo(); }, ms);
 }
 
 function detenerVideo() {
     if (fadeTimeout) { clearTimeout(fadeTimeout); fadeTimeout = null; }
-    videoEl.pause(); videoEl.src = '';
+    videoEl.onended = null; videoEl.onerror = null;
+    videoEl.pause(); videoEl.removeAttribute('src'); videoEl.load();
+    capaVideo.classList.remove('mixto');
     capaVideo.style.transition = 'none'; capaVideo.style.opacity = '0'; capaVideo.style.display = 'none';
 }
 
 // ============================================================
 //  EVENTOS DE GOL
-//  Orden: vídeo propio > animación con carta > vídeo por defecto > animación genérica
+//  En propia puerta: siempre la animación gris (nunca vídeo).
+//  Si no: según ev.celebracion del jugador (animacion | video | mixto);
+//  sin vídeo propio: animación con carta > vídeo por defecto > animación genérica
 // ============================================================
 function manejarGolEvento(ev) {
     if (!ev || !ev.ts || ev.ts <= ultimoEventoTs) return;
     ultimoEventoTs = ev.ts;
     if (ev.cortar) { detenerTodo(); return; }
     detenerTodo();
-    if (ev.video) reproducirVideo(ev.video, () => animarGol(ev));
+    if (ev.enPropia) { animarGol(ev); return; }
+    // Eventos antiguos (sin campo celebracion): si hay vídeo, vídeo
+    const modo = ev.celebracion || (ev.video ? 'video' : 'animacion');
+    if (ev.video && modo === 'video') reproducirVideo(ev.video, () => animarGol(ev));
+    else if (ev.video && modo === 'mixto') celebrarMixto(ev);
     else if (ev.carta) animarGol(ev);
     else if (ev.videoDefault) reproducirVideo(ev.videoDefault, () => animarGol(ev));
     else animarGol(ev);
 }
 
+// Vídeo de fondo + animación encima. Se desvanecen juntos cuando han acabado
+// los dos (si el vídeo es más largo, la animación se queda fija hasta que termine).
+let mixto = null;
+function celebrarMixto(ev) {
+    const estado = mixto = { animLista: false, videoListo: false };
+    const intentarCerrar = () => {
+        if (mixto !== estado || !estado.animLista || !estado.videoListo) return;
+        mixto = null;
+        anim(capaGol, [{ opacity: 1 }, { opacity: 0 }], { duration: 900 });
+        despues(900, detenerAnimacionGol);
+        ocultarVideo(900);
+    };
+    capaVideo.classList.add('mixto');
+    reproducirVideo(ev.video, () => {
+        // Sin vídeo: queda la animación normal
+        if (mixto !== estado) return;
+        capaGol.classList.remove('mixto');
+        estado.videoListo = true;
+        intentarCerrar();
+    }, () => {
+        if (mixto !== estado) return;
+        videoEl.pause();                 // se queda en el último fotograma
+        estado.videoListo = true;
+        intentarCerrar();
+    });
+    animarGol(ev, () => { estado.animLista = true; intentarCerrar(); });
+    if (mixto === estado && capaVideo.style.display !== 'none') capaGol.classList.add('mixto');
+}
+
 function detenerTodo() {
+    mixto = null;
     detenerVideo();
     detenerAnimacionGol();
 }
@@ -745,8 +813,10 @@ function anim(el, keyframes, opciones) {
 }
 function despues(ms, fn) { timersGol.push(setTimeout(fn, ms)); }
 
-function animarGol(ev) {
+// alTerminar (opcional): en vez del fundido de salida, se avisa y la capa se queda fija
+function animarGol(ev, alTerminar) {
     detenerAnimacionGol();
+    if (ev.enPropia) { animarPropia(ev); return; }
     const col = COLORES_EQUIPO[ev.lado] || COLORES_EQUIPO.LOCAL;
     const conCarta = !!ev.carta;
     capaGol.style.setProperty('--color-equipo', col.principal);
@@ -806,8 +876,89 @@ function animarGol(ev) {
     });
 
     // 4. Fundido de salida
+    if (alTerminar) { despues(DURACION_GOL - 700, alTerminar); return; }
     despues(DURACION_GOL - 700, () => anim(capaGol, [{ opacity: 1 }, { opacity: 0 }], { duration: 700 }));
     despues(DURACION_GOL, detenerAnimacionGol);
+}
+
+// ============================================================
+//  EN PROPIA PUERTA: la "cagada". Lenta, gris, sin flash.
+//  La carta cae como una hoja o tiembla; polvo gris cayendo despacio.
+// ============================================================
+const DURACION_PROPIA = 6500;
+const ENTRADAS_PROPIA = [
+    { // cae balanceándose como una hoja
+        keyframes: [
+            { transform: 'translate(-60px,-1100px) rotate(-14deg)', opacity: 1 },
+            { transform: 'translate(90px,-780px) rotate(12deg)', offset: .22 },
+            { transform: 'translate(-80px,-480px) rotate(-11deg)', offset: .44 },
+            { transform: 'translate(60px,-220px) rotate(8deg)', offset: .66 },
+            { transform: 'translate(-20px,-40px) rotate(-4deg)', offset: .86 },
+            { transform: 'translate(0,0) rotate(-3deg)', opacity: 1 }
+        ],
+        duracion: 2600, easing: 'cubic-bezier(.35,.1,.6,1)'
+    },
+    { // aparece y tiembla, como si le diera vergüenza
+        keyframes: [
+            { transform: 'scale(.9) translateY(30px)', opacity: 0 },
+            { transform: 'scale(.97) translateY(8px)', opacity: 1, offset: .35 },
+            { transform: 'scale(.97) translate(-5px,8px) rotate(-1deg)', offset: .45 },
+            { transform: 'scale(.97) translate(5px,8px) rotate(1deg)', offset: .55 },
+            { transform: 'scale(.97) translate(-4px,9px) rotate(-.8deg)', offset: .65 },
+            { transform: 'scale(.97) translate(4px,10px) rotate(.8deg)', offset: .75 },
+            { transform: 'scale(.97) translate(-2px,10px) rotate(-1.5deg)', offset: .88 },
+            { transform: 'scale(.97) translate(0,12px) rotate(-2deg)', opacity: 1 }
+        ],
+        duracion: 2200, easing: 'ease-out'
+    }
+];
+
+function animarPropia(ev) {
+    const conCarta = !!ev.carta;
+    capaGol.style.setProperty('--color-equipo', '#8a8a8a');
+    capaGol.style.setProperty('--glow-equipo', 'rgba(0,0,0,0)');
+    capaGol.classList.toggle('con-carta', conCarta);
+    capaGol.classList.add('en-propia');
+    capaGol.classList.remove('mixto');
+    golNombre.textContent = ev.nombre || '';
+    golMinuto.textContent = ev.minuto || '';
+    if (conCarta) {
+        golCarta.onerror = () => capaGol.classList.remove('con-carta');
+        golCarta.src = ev.carta;
+    }
+    capaGol.style.display = 'block';
+
+    // 1. Se apaga la pantalla despacio; el "GOL" aparece desinflado y se hunde
+    anim(capaGol, [{ opacity: 0 }, { opacity: 1 }], { duration: 900 });
+    anim(golTexto, [
+        { transform: 'translateY(-20px) scale(1)', opacity: 0 },
+        { transform: 'translateY(0) scale(1)', opacity: .8, offset: .3 },
+        { transform: 'translateY(40px) scale(.94, .9)', opacity: .7 }
+    ], { duration: 3200, delay: 200, easing: 'ease-in-out' });
+    anim(golInfo, [{ opacity: 0 }], { duration: 1 });
+
+    // 2. La carta cae como una hoja o tiembla
+    let llegada = 1200;
+    if (conCarta) {
+        const entrada = ENTRADAS_PROPIA[Math.floor(Math.random() * ENTRADAS_PROPIA.length)];
+        anim(golCarta, entrada.keyframes, { duration: entrada.duracion, delay: 500, easing: entrada.easing });
+        llegada = 500 + entrada.duracion;
+    }
+
+    // 3. Polvo gris cayendo despacio
+    despues(400, () => lanzarPolvo());
+
+    // 4. "EN PROPIA PUERTA", nombre y minuto, sin prisa
+    despues(llegada - 300, () => {
+        anim(golInfo, [
+            { transform: 'translateY(-20px)', opacity: 0 },
+            { transform: 'translateY(0)', opacity: 1 }
+        ], { duration: 1100, easing: 'ease-out' });
+    });
+
+    // 5. Fundido lento
+    despues(DURACION_PROPIA - 1200, () => anim(capaGol, [{ opacity: 1 }, { opacity: 0 }], { duration: 1200 }));
+    despues(DURACION_PROPIA, detenerAnimacionGol);
 }
 
 function detenerAnimacionGol() {
@@ -815,6 +966,7 @@ function detenerAnimacionGol() {
     animsGol.forEach(a => a.cancel()); animsGol = [];
     detenerParticulas();
     capaGol.style.display = 'none';
+    capaGol.classList.remove('mixto', 'en-propia');
 }
 
 // --- Partículas (canvas) ---
@@ -823,10 +975,11 @@ let rafParticulas = 0;
 let finEmision = 0;
 let ultimoFrame = 0;
 let coloresParticulas = [];
+let modoParticulas = 'chispas';   // 'chispas' (gol) | 'polvo' (en propia puerta)
 
-function crearParticula(x, y, vx, vy, vida, tam) {
+function crearParticula(x, y, vx, vy, vida, tam, g = 700) {
     return {
-        x, y, vx, vy, vida, vidaMax: vida, tam,
+        x, y, vx, vy, vida, vidaMax: vida, tam, g,
         color: coloresParticulas[Math.floor(Math.random() * coloresParticulas.length)],
         rot: Math.random() * Math.PI, vrot: (Math.random() - .5) * 12,
         tipo: Math.random() < .55 ? 'rect' : 'circulo'
@@ -834,6 +987,7 @@ function crearParticula(x, y, vx, vy, vida, tam) {
 }
 
 function lanzarParticulas(colores, conCarta) {
+    modoParticulas = 'chispas';
     coloresParticulas = colores;
     const cx = 960, cy = conCarta ? 430 : 420;
     // Explosión desde el centro
@@ -847,11 +1001,30 @@ function lanzarParticulas(colores, conCarta) {
     if (!rafParticulas) rafParticulas = requestAnimationFrame(tickParticulas);
 }
 
+function lanzarPolvo() {
+    modoParticulas = 'polvo';
+    coloresParticulas = ['#9e9e9e', '#757575', '#bdbdbd', '#616161'];
+    for (let i = 0; i < 70; i++) {
+        const p = crearParticula(Math.random() * 1920, Math.random() * 1080, (Math.random() - .5) * 30, 20 + Math.random() * 50, 3 + Math.random() * 3, 2 + Math.random() * 4, 6);
+        p.tipo = 'circulo'; p.vrot = 0;
+        particulas.push(p);
+    }
+    finEmision = performance.now() + (DURACION_PROPIA - 2000);
+    ultimoFrame = 0;
+    if (!rafParticulas) rafParticulas = requestAnimationFrame(tickParticulas);
+}
+
 function tickParticulas(ahora) {
     const dt = ultimoFrame ? Math.min((ahora - ultimoFrame) / 1000, .05) : 0.016;
     ultimoFrame = ahora;
     // Chispas que suben desde abajo mientras se ve el nombre
-    if (ahora < finEmision) {
+    if (ahora < finEmision && modoParticulas === 'polvo') {
+        if (Math.random() < .5) {
+            const p = crearParticula(Math.random() * 1920, -10, (Math.random() - .5) * 30, 30 + Math.random() * 60, 5 + Math.random() * 3, 2 + Math.random() * 4, 6);
+            p.tipo = 'circulo'; p.vrot = 0;
+            particulas.push(p);
+        }
+    } else if (ahora < finEmision) {
         const n = Math.random() < .5 ? 1 : 2;
         for (let i = 0; i < n; i++) {
             particulas.push(crearParticula(Math.random() * 1920, 1090, (Math.random() - .5) * 80, -(250 + Math.random() * 450), 1.6 + Math.random() * 1.2, 3 + Math.random() * 6));
@@ -860,10 +1033,15 @@ function tickParticulas(ahora) {
     ctxParticulas.clearRect(0, 0, 1920, 1080);
     particulas = particulas.filter(p => (p.vida -= dt) > 0);
     for (const p of particulas) {
-        p.vx *= 1 - 1.2 * dt;
-        p.vy = p.vy * (1 - 1.2 * dt) + 700 * dt * (p.vy < 0 && p.tam < 9 ? .25 : 1);
+        if (modoParticulas === 'polvo') {
+            p.vx += (Math.random() - .5) * 40 * dt;
+            p.vy += p.g * dt;
+        } else {
+            p.vx *= 1 - 1.2 * dt;
+            p.vy = p.vy * (1 - 1.2 * dt) + p.g * dt * (p.vy < 0 && p.tam < 9 ? .25 : 1);
+        }
         p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vrot * dt;
-        ctxParticulas.globalAlpha = Math.min(1, p.vida / p.vidaMax * 1.6);
+        ctxParticulas.globalAlpha = Math.min(1, p.vida / p.vidaMax * 1.6) * (modoParticulas === 'polvo' ? .55 : 1);
         ctxParticulas.fillStyle = p.color;
         if (p.tipo === 'rect') {
             ctxParticulas.save();

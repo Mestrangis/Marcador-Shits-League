@@ -8,11 +8,12 @@
       "nombreCorto": "(OBLIGATORIO) Nombre en mayúsculas que se muestra en el marcador y en los botones del panel. Ej: 'MARCOS'.",
       "nombreCompleto": "(OBLIGATORIO) Nombre completo del jugador. Se usa internamente. Ej: 'Marcos'.",
       "equipo": "(OPCIONAL) Equipo preasignado. Valores: 'LOCAL', 'VISITANTE', 'SIN_ASIGNAR'. Por defecto 'SIN_ASIGNAR'. Se puede cambiar desde el panel durante el partido.",
-      "videoCelebracion": "(OPCIONAL) URL completa al vídeo de celebración personal (ej: Cloudinary). Si existe, tiene prioridad sobre la carta.",
-      "carta": "(OPCIONAL) Ruta a la imagen PNG de la carta del jugador (vertical, fondo transparente), ej: 'assets/cartas/Marcos.png'. Se usa en la animación de gol del overlay y en el selector '¿Quién marcó?' del panel. Si es null o se omite, se usa la animación genérica sin carta (o videoCelebracionDefault si tiene URL)."
+      "videoCelebracion": "(OPCIONAL) URL completa al vídeo de celebración personal (ej: Cloudinary). Se usa según el campo 'celebracion'.",
+      "carta": "(OPCIONAL) Ruta a la imagen PNG de la carta del jugador (vertical, fondo transparente), ej: 'assets/cartas/Marcos.png'. Se usa en la animación de gol del overlay y en el selector '¿Quién marcó?' del panel. Si es null o se omite, se usa la animación genérica sin carta (o videoCelebracionDefault si tiene URL).",
+      "celebracion": "(OPCIONAL) Cómo se celebra su gol en el overlay. Valores: 'animacion' (animación con su carta; es el valor por defecto), 'video' (solo su vídeo de celebración) o 'mixto' (su vídeo de fondo, desenfocado y oscurecido, con el rótulo de la animación encima). Si pone 'video' o 'mixto' pero no tiene videoCelebracion, se usa 'animacion'."
     },
-    "como_anadir_jugador": "Copia un bloque {...} dentro del array 'jugadores', rellena nombreCorto y nombreCompleto como mínimo. Los demás campos son opcionales. Para la carta, sube el PNG a assets/cartas/ y pon su ruta en 'carta'.",
-    "orden_al_marcar_gol": "1) videoCelebracion del jugador; 2) animación con su carta; 3) videoCelebracionDefault; 4) animación genérica sin carta."
+    "como_anadir_jugador": "Lo más fácil es usar la tarjeta 'Jugadores' de PREPARACIÓN en el panel y pulsar 'Guardar en el repo'. A mano: copia un bloque {...} dentro del array 'jugadores' y rellena nombreCorto y nombreCompleto como mínimo; los demás campos son opcionales. Para la carta, sube el PNG a assets/cartas/ y pon su ruta en 'carta'.",
+    "orden_al_marcar_gol": "1) Si es en propia puerta: siempre la animación de 'EN PROPIA PUERTA' (su carta en gris, o la versión genérica en gris si no tiene carta), nunca su vídeo. 2) Si no, según 'celebracion': 'video' o 'mixto' si tiene videoCelebracion; si no, 'animacion'. 3) 'animacion' sin carta: videoCelebracionDefault si tiene URL; si no, la animación genérica."
   },
   "videoCelebracionDefault": null,
   "jugadores": [
@@ -21,119 +22,136 @@
       "nombreCompleto": "Víctor",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Vicu.png"
+      "carta": "assets/cartas/Vicu.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "MARCOS",
       "nombreCompleto": "Marcos",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": "https://res.cloudinary.com/dnd3g3zgm/video/upload/v1782219558/GOL_arxkzt.mp4",
-      "carta": "assets/cartas/Marcos.png"
+      "carta": "assets/cartas/Marcos.png",
+      "celebracion": "video"
     },
     {
       "nombreCorto": "JUNQUERA",
       "nombreCompleto": "Junquera",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Junquera.png"
+      "carta": "assets/cartas/Junquera.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "PABLO",
       "nombreCompleto": "Pablín",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Pablín.png"
+      "carta": "assets/cartas/Pablín.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "ALBERTO",
       "nombreCompleto": "Alberto",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Alberto.png"
+      "carta": "assets/cartas/Alberto.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "CASAS",
       "nombreCompleto": "Pelayo",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Casas.png"
+      "carta": "assets/cartas/Casas.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "DAVID",
       "nombreCompleto": "David",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/David.png"
+      "carta": "assets/cartas/David.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "ENZO",
       "nombreCompleto": "Enzo",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Enzo.png"
+      "carta": "assets/cartas/Enzo.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "FERNANDO",
       "nombreCompleto": "Fernando",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Fernando.png"
+      "carta": "assets/cartas/Fernando.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "GONZALO",
       "nombreCompleto": "Gonzalo",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": null
+      "carta": null,
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "JAVI",
       "nombreCompleto": "Javi",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Javi.png"
+      "carta": "assets/cartas/Javi.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "JORGE",
       "nombreCompleto": "Jorge",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Jorge.png"
+      "carta": "assets/cartas/Jorge.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "MATEO",
       "nombreCompleto": "Mateo",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Mateo.png"
+      "carta": "assets/cartas/Mateo.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "NACHO",
       "nombreCompleto": "Nacho",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Nacho.png"
+      "carta": "assets/cartas/Nacho.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "NICO",
       "nombreCompleto": "Nico",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Nico.png"
+      "carta": "assets/cartas/Nico.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "PUEBLA",
       "nombreCompleto": "Puebla",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Puebla.png"
+      "carta": "assets/cartas/Puebla.png",
+      "celebracion": "animacion"
     },
     {
       "nombreCorto": "LUIS",
       "nombreCompleto": "Luis",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": "assets/cartas/Luis.png"
+      "carta": "assets/cartas/Luis.png",
+      "celebracion": "animacion"
     }
   ]
 }
