@@ -204,6 +204,7 @@ body:hover #indicador-conexion { opacity: 1; }
 }
 #btn-fullscreen:hover { background: rgba(255,255,255,0.3); }
 body:hover #btn-fullscreen { opacity: 1; }
+#btn-fullscreen .ico { width: 1em; height: 1em; fill: currentColor; }
 </style>
 </head>
 <body>
@@ -257,7 +258,11 @@ body:hover #btn-fullscreen { opacity: 1; }
     <span class="punto"></span>
     <span class="texto">Conectando...</span>
 </div>
-<button id="btn-fullscreen" title="Pantalla completa (F)">&#x26F6;</button>
+<!-- Iconos (definidos una sola vez; se usan con <use href="#i-...">) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-pantalla-completa" viewBox="0 0 24 24"><path d="M3 3h7v2.5H5.5V10H3zM14 3h7v7h-2.5V5.5H14zM3 14h2.5v4.5H10V21H3zM21 14v7h-7v-2.5h4.5V14z"/></symbol>
+</svg>
+<button id="btn-fullscreen" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg class="ico" aria-hidden="true"><use href="#i-pantalla-completa"/></svg></button>
 
 <script type="module">
 import { onEstadoActualizado, leerEstado, onComandoCrono, onConexionCambiada, solicitarEstado } from './sync.js';
@@ -390,7 +395,6 @@ function gestionarScrollGoleadores(clipEl, listaEl, id) {
     requestAnimationFrame(() => { requestAnimationFrame(() => {
         const clipH = clipEl.clientHeight;
         const listaH = listaEl.scrollHeight;
-        console.log(`[scroll ${id}] clipH=${clipH} listaH=${listaH} overflow=${listaH - clipH}`);
         if (listaH <= clipH) return;
 
         const overflow = listaH - clipH;

@@ -97,10 +97,19 @@ body {
 button {
     cursor: pointer; border: none; border-radius: var(--radius);
     font-weight: 700; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: center; gap: .4em;
     transition: transform .1s, opacity .15s;
     -webkit-tap-highlight-color: transparent;
 }
 button:active { transform: scale(.96); }
+
+/* Iconos SVG (definidos una vez en #iconos, se usan con <use>) */
+.ico {
+    width: 1em; height: 1em;
+    fill: currentColor;
+    flex-shrink: 0;
+    vertical-align: -0.125em;
+}
 
 .card {
     background: var(--surface);
@@ -317,7 +326,7 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
 .btn-eliminar-jugador {
     position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
     width: 24px; height: 24px; padding: 0; border-radius: 50%;
-    background: transparent; color: var(--red); font-size: 16px; font-weight: 400;
+    background: transparent; color: var(--red); font-size: 12px; font-weight: 400;
     display: flex; align-items: center; justify-content: center;
     border: 1px solid rgba(255,23,68,.3); line-height: 1;
 }
@@ -402,6 +411,29 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
 </head>
 <body>
 
+<!-- ====== ICONOS (se definen una sola vez; se usan con <use href="#i-...">) ====== -->
+<svg id="iconos" xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-balon" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0-21ZM12 8 15.8 10.76 14.35 15.24 9.65 15.24 8.2 10.76ZM12 6 10.09 2.7 13.91 2.7ZM17.71 10.15 20.26 7.31 21.43 10.94ZM15.53 16.85 19.01 18.4 15.93 20.64ZM8.47 16.85 8.07 20.64 4.99 18.4ZM6.29 10.15 2.57 10.94 3.74 7.31Z"/></symbol>
+    <symbol id="i-engranaje" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M19.96 10.05 22.88 10.36 22.88 13.64 19.96 13.95 19.01 16.25 20.85 18.53 18.53 20.85 16.25 19.01 13.95 19.96 13.64 22.88 10.36 22.88 10.05 19.96 7.75 19.01 5.47 20.85 3.15 18.53 4.99 16.25 4.04 13.95 1.12 13.64 1.12 10.36 4.04 10.05 4.99 7.75 3.15 5.47 5.47 3.15 7.75 4.99 10.05 4.04 10.36 1.12 13.64 1.12 13.95 4.04 16.25 4.99 18.53 3.15 20.85 5.47 19.01 7.75ZM12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5"/></symbol>
+    <symbol id="i-deshacer" viewBox="0 0 24 24"><path d="M3 9.5 9 4v4h5a6 6 0 0 1 0 12H8v-3h6a3 3 0 0 0 0-6H9v4z"/></symbol>
+    <symbol id="i-color" viewBox="0 0 24 24"><path d="M12 2.5s-6.5 7-6.5 12a6.5 6.5 0 0 0 13 0c0-5-6.5-12-6.5-12z"/></symbol>
+    <symbol id="i-pantalla" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 3.5h18a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 16V5A1.5 1.5 0 0 1 3 3.5zM4 6v9h16V6z"/><path d="M8 19h8v2.5H8z"/></symbol>
+    <symbol id="i-derecha" viewBox="0 0 24 24"><path d="M3 10.5h11V5l7 7-7 7v-5.5H3z"/></symbol>
+    <symbol id="i-izquierda" viewBox="0 0 24 24"><path d="M21 10.5H10V5l-7 7 7 7v-5.5h11z"/></symbol>
+    <symbol id="i-mas" viewBox="0 0 24 24"><path d="M10.5 3.5h3v7h7v3h-7v7h-3v-7h-7v-3h7z"/></symbol>
+    <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6.3 4.2 12 9.9l5.7-5.7 2.1 2.1-5.7 5.7 5.7 5.7-2.1 2.1-5.7-5.7-5.7 5.7-2.1-2.1 5.7-5.7-5.7-5.7z"/></symbol>
+    <symbol id="i-compartir" viewBox="0 0 24 24"><path d="M12 1.5 16.8 6.3l-1.8 1.8-1.7-1.7V15h-2.6V6.4L9 8.1 7.2 6.3z"/><path d="M4.5 9.5H9V12H7v8h10v-8h-2V9.5h4.5v13h-15z"/></symbol>
+</svg>
+<script>
+// Devuelve el HTML de un icono del sprite #iconos. Ej: icono('play')
+function icono(nombre) {
+    return '<svg class="ico" aria-hidden="true"><use href="#i-' + nombre + '"/></svg>';
+}
+</script>
+
 <!-- ====== STATUS BAR ====== -->
 <div id="statusbar">
     <div class="conexion">
@@ -415,15 +447,15 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
 
 <!-- ====== TABS ====== -->
 <div id="tab-bar">
-    <button class="tab-btn active" data-tab="partido">&#9917; Partido</button>
-    <button class="tab-btn" data-tab="preparacion">&#9881; Preparaci&oacute;n</button>
+    <button class="tab-btn active" data-tab="partido"><svg class="ico" aria-hidden="true"><use href="#i-balon"/></svg> Partido</button>
+    <button class="tab-btn" data-tab="preparacion"><svg class="ico" aria-hidden="true"><use href="#i-engranaje"/></svg> Preparaci&oacute;n</button>
 </div>
 
 <!-- ====== PARTIDO ====== -->
 <div id="tab-partido" class="tab-content active">
     <div class="partido-crono">
         <div id="partido-tiempo">00:00</div>
-        <button id="btn-toggle-crono">&#9654; REANUDAR</button>
+        <button id="btn-toggle-crono"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg> REANUDAR</button>
     </div>
 
     <div class="partido-marcador">
@@ -433,27 +465,27 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
     </div>
 
     <div class="partido-goles">
-        <button class="btn-gol-grande local" id="btn-gol-local">&#9917; GOL LOCAL</button>
-        <button class="btn-gol-grande visitante" id="btn-gol-visitante">&#9917; GOL VISITANTE</button>
+        <button class="btn-gol-grande local" id="btn-gol-local"><svg class="ico" aria-hidden="true"><use href="#i-balon"/></svg> GOL LOCAL</button>
+        <button class="btn-gol-grande visitante" id="btn-gol-visitante"><svg class="ico" aria-hidden="true"><use href="#i-balon"/></svg> GOL VISITANTE</button>
     </div>
 
     <div class="partido-secundario">
-        <button class="btn-sec" id="btn-undo-local">&#8617; Local</button>
-        <button class="btn-sec" id="btn-undo-visitante">&#8617; Visit.</button>
-        <button class="btn-sec" id="btn-toggle-color">&#9632; Color</button>
-        <button class="btn-sec danger" id="btn-stop-video">&#9209; Video</button>
+        <button class="btn-sec" id="btn-undo-local"><svg class="ico" aria-hidden="true"><use href="#i-deshacer"/></svg> Local</button>
+        <button class="btn-sec" id="btn-undo-visitante"><svg class="ico" aria-hidden="true"><use href="#i-deshacer"/></svg> Visit.</button>
+        <button class="btn-sec" id="btn-toggle-color"><svg class="ico" aria-hidden="true"><use href="#i-color"/></svg> Color</button>
+        <button class="btn-sec danger" id="btn-stop-video"><svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg> Video</button>
     </div>
 </div>
 
 <!-- ====== PREPARACIÓN ====== -->
 <div id="tab-preparacion" class="tab-content">
     <div class="card">
-        <button class="btn-abrir-overlay" id="btn-abrir-overlay">&#x1F4FA; ABRIR OVERLAY</button>
+        <button class="btn-abrir-overlay" id="btn-abrir-overlay"><svg class="ico" aria-hidden="true"><use href="#i-pantalla"/></svg> ABRIR OVERLAY</button>
     </div>
 
     <div class="card">
         <div class="card-title">Equipos y jugadores</div>
-        <button class="btn-gestion" id="btn-gestionar">&#9881; Gestionar Verde / Negro</button>
+        <button class="btn-gestion" id="btn-gestionar"><svg class="ico" aria-hidden="true"><use href="#i-engranaje"/></svg> Gestionar Verde / Negro</button>
     </div>
 
     <div class="card">
@@ -472,9 +504,9 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
         </div>
         <button class="btn-aplicar" id="btn-aplicar">Aplicar Tiempo</button>
         <div class="controles-reloj" style="margin-top:12px">
-            <button class="btn-play" id="btn-play">&#9654;</button>
-            <button class="btn-pause" id="btn-pause">&#9208;</button>
-            <button class="btn-reset" id="btn-reset-reloj">&#9209;</button>
+            <button class="btn-play" id="btn-play" aria-label="Arrancar"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></button>
+            <button class="btn-pause" id="btn-pause" aria-label="Pausar"><svg class="ico" aria-hidden="true"><use href="#i-pausa"/></svg></button>
+            <button class="btn-reset" id="btn-reset-reloj" aria-label="Reiniciar reloj"><svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg></button>
         </div>
     </div>
 
@@ -511,15 +543,15 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
         <div class="modal-listas">
             <div class="modal-lista"><h4>Sin Asignar</h4><ul id="lista-sin-asignar" data-equipo="SIN_ASIGNAR"></ul></div>
             <div class="modal-acciones">
-                <button id="btn-a-verde">&#10145; Verde</button>
-                <button id="btn-a-negro">&#10145; Negro</button>
-                <button id="btn-quitar">&#11013; Quitar</button>
+                <button id="btn-a-verde"><svg class="ico" aria-hidden="true"><use href="#i-derecha"/></svg> Verde</button>
+                <button id="btn-a-negro"><svg class="ico" aria-hidden="true"><use href="#i-derecha"/></svg> Negro</button>
+                <button id="btn-quitar"><svg class="ico" aria-hidden="true"><use href="#i-izquierda"/></svg> Quitar</button>
             </div>
             <div class="modal-lista"><h4>Verde (Local)</h4><ul id="lista-local" data-equipo="LOCAL"></ul></div>
             <div class="modal-lista"><h4>Negro (Visitante)</h4><ul id="lista-visitante" data-equipo="VISITANTE"></ul></div>
         </div>
         <div class="modal-footer">
-            <button class="btn-nuevo-jugador" id="btn-nuevo-jugador">&#10133; Nuevo Jugador</button>
+            <button class="btn-nuevo-jugador" id="btn-nuevo-jugador"><svg class="ico" aria-hidden="true"><use href="#i-mas"/></svg> Nuevo Jugador</button>
             <button class="btn-cerrar-modal" id="btn-cerrar-gestion">Cerrar</button>
         </div>
     </div>
@@ -668,10 +700,10 @@ function refrescarDisplayReloj() {
 function actualizarBotonCrono() {
     const btn = document.getElementById('btn-toggle-crono');
     if (cronoCorriendo()) {
-        btn.innerHTML = '&#9208; PAUSAR';
+        btn.innerHTML = icono('pausa') + ' PAUSAR';
         btn.classList.add('corriendo');
     } else {
-        btn.innerHTML = '&#9654; REANUDAR';
+        btn.innerHTML = icono('play') + ' REANUDAR';
         btn.classList.remove('corriendo');
     }
 }
@@ -917,7 +949,7 @@ function abrirSelector(esLocal) {
     }
 
     const btnOtro = document.createElement('button');
-    btnOtro.textContent = '+ Otro';
+    btnOtro.innerHTML = icono('mas') + ' Otro';
     btnOtro.className = 'btn-jugador-otro';
     btnOtro.addEventListener('click', () => {
         const nombre = prompt('Nombre del jugador:');
@@ -975,7 +1007,8 @@ function refrescarListasGestion() {
         if (esDinamico) {
             const btnDel = document.createElement('button');
             btnDel.className = 'btn-eliminar-jugador';
-            btnDel.innerHTML = '&times;';
+            btnDel.innerHTML = icono('cerrar');
+            btnDel.setAttribute('aria-label', 'Eliminar jugador');
             btnDel.addEventListener('click', (e) => {
                 e.stopPropagation();
                 jugadoresDinamicos = jugadoresDinamicos.filter(d => d.nombreCorto !== j.nombreCorto);
@@ -1072,7 +1105,7 @@ iniciar();
 <div id="install-banner">
     <div class="msg"></div>
     <button class="btn-install" id="btn-install">Instalar</button>
-    <button class="btn-dismiss" id="btn-dismiss-install">&times;</button>
+    <button class="btn-dismiss" id="btn-dismiss-install" aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
 </div>
 
 <script>
@@ -1107,7 +1140,7 @@ document.getElementById('btn-dismiss-install').addEventListener('click', () => {
 // iOS hint (no beforeinstallprompt)
 if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone) {
     if (!window.matchMedia('(display-mode: standalone)').matches) {
-        bannerMsg.innerHTML = 'Para instalar: pulsa <b>Compartir</b> &#x2934; y luego <b>A&ntilde;adir a pantalla de inicio</b>';
+        bannerMsg.innerHTML = 'Para instalar: pulsa <b>Compartir</b> ' + icono('compartir') + ' y luego <b>A&ntilde;adir a pantalla de inicio</b>';
         banner.querySelector('.btn-install').style.display = 'none';
         banner.classList.add('visible');
     }
