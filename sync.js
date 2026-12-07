@@ -14,6 +14,10 @@
 //    publicarSonido(nombre)
 //    onSonido(callback)
 //
+//  API avisos (el overlay informa al panel, p. ej. errores de YouTube):
+//    publicarAviso(aviso)
+//    onAviso(callback)
+//
 //  API conexión:
 //    onConexionCambiada(callback)
 //    solicitarEstado()
@@ -32,6 +36,7 @@ const conexionCallbacks = [];
 const solicitudCallbacks = [];
 const cronoCallbacks = [];
 const sonidoCallbacks = [];
+const avisoCallbacks = [];
 
 function cargarSDK() {
     return new Promise((resolve, reject) => {
@@ -70,6 +75,10 @@ const inicializado = (async () => {
 
         canal.subscribe('sonido', (msg) => {
             sonidoCallbacks.forEach(cb => cb(msg.data));
+        });
+
+        canal.subscribe('aviso', (msg) => {
+            avisoCallbacks.forEach(cb => cb(msg.data));
         });
 
         canal.subscribe('solicitar_estado', () => {
@@ -115,6 +124,16 @@ export function publicarSonido(nombre) {
 
 export function onSonido(callback) {
     sonidoCallbacks.push(callback);
+}
+
+// --- Avisos ---
+
+export function publicarAviso(aviso) {
+    if (canal) canal.publish('aviso', { ...aviso, ts: Date.now() }).catch(() => {});
+}
+
+export function onAviso(callback) {
+    avisoCallbacks.push(callback);
 }
 
 // --- Conexión ---

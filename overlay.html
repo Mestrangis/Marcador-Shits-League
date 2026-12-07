@@ -302,12 +302,45 @@ body:hover #btn-fullscreen { opacity: 1; }
 }
 #gol-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 #gol-particulas { position: absolute; inset: 0; pointer-events: none; }
+
+/* --- YOUTUBE: ocupa exactamente la zona segura, por debajo del lienzo --- */
+#zona-youtube {
+    position: absolute;
+    overflow: hidden;
+    background: #000;
+    display: none;
+}
+body.modo-youtube #zona-youtube { display: block; }
+#zona-youtube iframe { width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
+/* Con YouTube en pantalla solo se ven la animación de gol y el vídeo de celebración;
+   el marcador se sigue actualizando por debajo */
+body.modo-youtube #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidden; }
+
+#aviso-youtube {
+    position: absolute;
+    z-index: 150;
+    display: none;
+    max-width: 640px;
+    padding: 8px 14px;
+    transform: translateY(-100%);
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    color: #ffcc80;
+    background: rgba(0,0,0,.7);
+    border-left: 3px solid #ff9100;
+    border-radius: 4px;
+}
+#aviso-youtube.visible { display: block; }
 </style>
 </head>
 <body>
 
 <!-- Fondo: capa separada, cover sin deformación -->
 <div id="fondo-cover"></div>
+
+<!-- YouTube: mismo rectángulo que el fondo (zona segura) -->
+<div id="zona-youtube"></div>
+<div id="aviso-youtube" role="status"></div>
 
 <!-- Lienzo UI: escala uniforme -->
 <div id="lienzo">
@@ -382,13 +415,15 @@ body:hover #btn-fullscreen { opacity: 1; }
 <button id="btn-fullscreen" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg class="ico" aria-hidden="true"><use href="#i-pantalla-completa"/></svg></button>
 
 <script type="module">
-import { onEstadoActualizado, leerEstado, onComandoCrono, onConexionCambiada, solicitarEstado } from './sync.js';
+import { onEstadoActualizado, leerEstado, onComandoCrono, onConexionCambiada, solicitarEstado, publicarAviso } from './sync.js';
 import { estadoReloj, formatoTiempo, formatoDescuento } from './reloj.js';
 
 const SEPARADOR = '       ';
 const PANTALLA_KEY = 'marcador-pantalla-config';
 
 const fondoCover = document.getElementById('fondo-cover');
+const zonaYoutube = document.getElementById('zona-youtube');
+const avisoYoutube = document.getElementById('aviso-youtube');
 const lienzo = document.getElementById('lienzo');
 const lblTiempo = document.getElementById('lbl-tiempo');
 const lblParte = document.getElementById('lbl-parte');
@@ -456,6 +491,12 @@ function actualizarEscala() {
     fondoCover.style.top = areaY + 'px';
     fondoCover.style.width = areaW + 'px';
     fondoCover.style.height = areaH + 'px';
+    zonaYoutube.style.left = areaX + 'px';
+    zonaYoutube.style.top = areaY + 'px';
+    zonaYoutube.style.width = areaW + 'px';
+    zonaYoutube.style.height = areaH + 'px';
+    avisoYoutube.style.left = (areaX + 16) + 'px';
+    avisoYoutube.style.top = (areaY + areaH - 16) + 'px';
 
     const factor = Math.min(areaW / 1920, areaH / 1080);
     const scaledW = 1920 * factor;
@@ -574,6 +615,8 @@ function renderizar(estado) {
     }
 
     if (estado.comandoCrono) aplicarComandoCrono(estado.comandoCrono);
+
+    if (estado.youtube) aplicarYouTube(estado.youtube);
 
     precargarVideos(estado.videosPrecargar);
     precargarCartas(estado.cartasPrecargar);
@@ -872,6 +915,109 @@ function precargarVideos(urls) {
         const el = document.createElement('video');
         el.preload = 'auto'; el.muted = true; el.src = url; el.load();
     });
+}
+
+// ============================================================
+//  YOUTUBE (IFrame Player API)
+// ============================================================
+const ERRORES_YOUTUBE = {
+    2: 'el enlace de YouTube no es válido',
+    5: 'el reproductor de YouTube ha fallado',
+    100: 'el vídeo no existe o es privado',
+    101: 'el propietario no permite insertar este vídeo fuera de YouTube',
+    150: 'el propietario no permite insertar este vídeo fuera de YouTube',
+    153: 'YouTube ha rechazado el reproductor (falta la cabecera Referer)'
+};
+
+let ytClave = null;      // qué se está mostrando ahora (null = marcador)
+let ytPlayer = null;
+let ytApi = null;
+
+function cargarApiYouTube() {
+    if (ytApi) return ytApi;
+    ytApi = new Promise((resolve, reject) => {
+        if (window.YT && window.YT.Player) { resolve(); return; }
+        const anterior = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { if (anterior) anterior(); resolve(); };
+        const s = document.createElement('script');
+        s.src = 'https://www.youtube.com/iframe_api';
+        s.onerror = () => { ytApi = null; reject(new Error('sin conexión con YouTube')); };
+        document.head.appendChild(s);
+    });
+    return ytApi;
+}
+
+function aplicarYouTube(yt) {
+    // Cada vez que se pulsa "Mostrar vídeo" cambia ts, así se vuelve a cargar aunque sea el mismo
+    const clave = yt && yt.activo && (yt.videoId || yt.listId) ? [yt.videoId, yt.listId, yt.ts].join('|') : null;
+    if (clave === ytClave) return;
+    ytClave = clave;
+    quitarYouTube();
+    if (clave) crearReproductorYouTube(yt, clave);
+}
+
+async function crearReproductorYouTube(yt, clave) {
+    document.body.classList.add('modo-youtube');
+    try {
+        await cargarApiYouTube();
+    } catch (e) {
+        errorYouTube(yt, null, 'no se ha podido cargar YouTube (¿hay conexión a internet?)');
+        return;
+    }
+    if (ytClave !== clave) return;   // se cambió mientras cargaba
+
+    const host = document.createElement('div');
+    zonaYoutube.appendChild(host);
+    const vars = {
+        autoplay: 1, mute: 1, controls: 0, disablekb: 1, fs: 0, rel: 0,
+        iv_load_policy: 3, cc_load_policy: 0, playsinline: 1, loop: 1,
+        modestbranding: 1, origin: location.origin
+    };
+    if (yt.listId) { vars.listType = 'playlist'; vars.list = yt.listId; }
+    else vars.playlist = yt.videoId;   // necesario para que un vídeo suelto se repita
+
+    let tituloEnviado = false;
+    ytPlayer = new YT.Player(host, {
+        width: '100%', height: '100%',
+        videoId: yt.videoId || undefined,
+        host: 'https://www.youtube-nocookie.com',
+        playerVars: vars,
+        events: {
+            onReady: (e) => { e.target.mute(); e.target.playVideo(); },
+            onStateChange: (e) => {
+                if (e.data === YT.PlayerState.PLAYING && !tituloEnviado) {
+                    tituloEnviado = true;
+                    const datos = e.target.getVideoData ? e.target.getVideoData() : null;
+                    if (datos && datos.title) publicarAviso({ tipo: 'youtube_titulo', url: yt.url, titulo: datos.title });
+                }
+                if (e.data === YT.PlayerState.ENDED) {
+                    if (yt.listId) e.target.playVideoAt(0);
+                    else { e.target.seekTo(0); e.target.playVideo(); }
+                }
+            },
+            onError: (e) => errorYouTube(yt, e.data)
+        }
+    });
+}
+
+function errorYouTube(yt, codigo, textoLibre) {
+    const texto = textoLibre || ERRORES_YOUTUBE[codigo] || ('error de YouTube ' + codigo);
+    quitarYouTube();                       // se vuelve a ver el marcador
+    avisoYoutube.textContent = 'No se puede mostrar el vídeo de YouTube: ' + texto + '.';
+    avisoYoutube.classList.add('visible');
+    publicarAviso({ tipo: 'youtube_error', url: yt.url, codigo, texto });
+}
+
+// Para el reproductor y lo quita del todo
+function quitarYouTube() {
+    if (ytPlayer) {
+        try { ytPlayer.stopVideo(); } catch (e) {}
+        try { ytPlayer.destroy(); } catch (e) {}
+        ytPlayer = null;
+    }
+    zonaYoutube.innerHTML = '';
+    document.body.classList.remove('modo-youtube');
+    avisoYoutube.classList.remove('visible');
 }
 
 // ============================================================

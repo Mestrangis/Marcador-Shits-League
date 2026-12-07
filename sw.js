@@ -1,4 +1,4 @@
-const CACHE_NAME = 'marcador-v3';
+const CACHE_NAME = 'marcador-v4';
 
 const ASSETS_TO_CACHE = [
     './',
@@ -40,25 +40,19 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
     const url = new URL(e.request.url);
 
-    if (url.origin !== location.origin) return;
+    if (url.origin !== location.origin || e.request.method !== 'GET') return;
 
+    // Primero la red (así todos los archivos son siempre de la misma versión);
+    // la caché solo se usa si no hay conexión.
     e.respondWith(
-        caches.match(e.request).then(cached => {
-            if (cached) {
-                fetch(e.request).then(fresh => {
-                    if (fresh && fresh.status === 200) {
-                        caches.open(CACHE_NAME).then(cache => cache.put(e.request, fresh));
-                    }
-                }).catch(() => {});
-                return cached;
+        fetch(e.request).then(resp => {
+            if (resp && resp.status === 200) {
+                const clone = resp.clone();
+                caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
             }
-            return fetch(e.request).then(resp => {
-                if (resp && resp.status === 200) {
-                    const clone = resp.clone();
-                    caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
-                }
-                return resp;
-            });
-        })
+            return resp;
+        }).catch(() =>
+            caches.match(e.request).then(cached => cached || Response.error())
+        )
     );
 });

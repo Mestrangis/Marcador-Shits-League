@@ -537,6 +537,78 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
 #aviso-sonido.visible { display: inline-flex; }
 #aviso-sonido:active { transform: translateX(-50%) scale(.96); }
 
+/* ====== YOUTUBE ====== */
+.yt-estado {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; margin-bottom: 10px;
+    border-radius: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    font-size: 14px; font-weight: 700;
+}
+.yt-estado .punto { width: 10px; height: 10px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.yt-estado.youtube .punto { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.yt-estado.error .punto { background: var(--orange); box-shadow: none; }
+.yt-estado .texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#yt-url {
+    width: 100%; padding: 12px; margin-bottom: 10px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface2); color: var(--white);
+    font-size: 15px; font-family: inherit;
+}
+#yt-url:focus { outline: 1px solid var(--green); }
+.yt-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.yt-botones button { height: 56px; font-size: 15px; letter-spacing: .5px; }
+#btn-yt-mostrar { background: #c4002b; color: #fff; border: 1px solid var(--red); }
+#btn-yt-volver { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+.yt-botones button:disabled { opacity: .4; }
+.yt-error { display: none; margin-top: 10px; font-size: 13px; color: var(--orange); line-height: 1.4; }
+.yt-error.visible { display: block; }
+.yt-recientes { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.yt-recientes:empty { display: none; }
+.yt-recientes .sub { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.btn-yt-reciente {
+    justify-content: flex-start;
+    width: 100%; min-height: 46px; padding: 8px 12px;
+    font-size: 13px; text-align: left;
+    background: var(--surface2); color: var(--white); border: 1px solid var(--border);
+}
+.btn-yt-reciente .ico { color: var(--red); font-size: 18px; }
+.btn-yt-reciente span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-yt-reciente.actual { border-color: var(--red); }
+
+/* Selector Marcador / YouTube en PARTIDO */
+.p-pantalla {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.p-pantalla button {
+    height: 40px; padding: 0 14px;
+    font-size: 13px; border-radius: 0;
+    background: var(--surface2); color: var(--muted);
+}
+.p-pantalla button.activo { background: var(--green-dim); color: var(--green); }
+.p-pantalla button.activo.yt { background: #c4002b; color: #fff; }
+.p-pantalla button.error { color: var(--orange); }
+
+/* ====== TOAST ====== */
+#toast {
+    display: none;
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 64px);
+    left: 50%; transform: translateX(-50%);
+    z-index: 3001;
+    max-width: 90vw;
+    padding: 12px 18px;
+    font-size: 14px; font-weight: 700; line-height: 1.35;
+    background: #3a1500; color: var(--orange);
+    border: 1px solid var(--orange); border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.6);
+}
+#toast.visible { display: block; animation: aparecer .2s ease-out; }
+
 /* ====== INSTALL BANNER ====== */
 #install-banner {
     display: none;
@@ -580,6 +652,8 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
     <symbol id="i-silbato" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 8h13v4.5h-7.19A6 6 0 1 1 9 8zM9 11.8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4z"/></symbol>
     <symbol id="i-bandera" viewBox="0 0 24 24"><path d="M5 2.5h2.5V22H5zM8.5 3.5h11L17 8l2.5 4.5h-11z"/></symbol>
     <symbol id="i-altavoz" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3zM15 8.5v7a3.5 3.5 0 0 0 0-7z"/><path d="M15 3.5v2.6a6 6 0 0 1 0 11.8v2.6a8.6 8.6 0 0 0 0-17z"/></symbol>
+    <symbol id="i-youtube" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 4.5h14a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4zM9.5 8.5v7l6-3.5z"/></symbol>
+    <symbol id="i-marcador" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4.5 8.5v7h6v-7zM13.5 8.5v7h6v-7z"/></symbol>
 </svg>
 <script>
 // Devuelve el HTML de un icono del sprite #iconos. Ej: icono('play')
@@ -617,6 +691,10 @@ function icono(nombre) {
             </div>
         </div>
         <button id="btn-toggle-crono"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg> REANUDAR</button>
+        <div class="p-pantalla" role="group" aria-label="Qué se ve en el overlay">
+            <button id="btn-pantalla-marcador" class="activo"><svg class="ico" aria-hidden="true"><use href="#i-marcador"/></svg> Marcador</button>
+            <button id="btn-pantalla-youtube" class="yt"><svg class="ico" aria-hidden="true"><use href="#i-youtube"/></svg> YouTube</button>
+        </div>
     </div>
 
     <div class="p-goles">
@@ -647,6 +725,18 @@ function icono(nombre) {
 <div id="tab-preparacion" class="tab-content">
     <div class="card">
         <button class="btn-abrir-overlay" id="btn-abrir-overlay"><svg class="ico" aria-hidden="true"><use href="#i-pantalla"/></svg> ABRIR OVERLAY</button>
+    </div>
+
+    <div class="card" id="card-youtube">
+        <div class="card-title">V&iacute;deo de YouTube</div>
+        <div class="yt-estado" id="yt-estado"><span class="punto"></span><span class="texto">En el overlay: Marcador</span></div>
+        <input type="url" id="yt-url" placeholder="Pega aqu&iacute; un enlace de YouTube" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="yt-botones">
+            <button id="btn-yt-mostrar"><svg class="ico" aria-hidden="true"><use href="#i-youtube"/></svg> Mostrar v&iacute;deo</button>
+            <button id="btn-yt-volver"><svg class="ico" aria-hidden="true"><use href="#i-marcador"/></svg> Volver al marcador</button>
+        </div>
+        <div class="yt-error" id="yt-error"></div>
+        <div class="yt-recientes" id="yt-recientes"></div>
     </div>
 
     <div class="card">
@@ -751,10 +841,11 @@ function icono(nombre) {
     <button class="btn-cancelar-selector" id="btn-cancelar-selector">Cancelar</button>
 </div>
 
+<div id="toast" role="status"></div>
 <button id="aviso-sonido"><svg class="ico" aria-hidden="true"><use href="#i-altavoz"/></svg> Toca para activar el sonido</button>
 
 <script type="module">
-import { publicarEstado, leerEstado, onEstadoActualizado, publicarComandoCrono, onComandoCrono, onConexionCambiada, onSolicitudEstado, solicitarEstado, publicarSonido, onSonido } from './sync.js';
+import { publicarEstado, leerEstado, onEstadoActualizado, publicarComandoCrono, onComandoCrono, onConexionCambiada, onSolicitudEstado, solicitarEstado, publicarSonido, onSonido, onAviso } from './sync.js';
 import { segundosBrutos, estadoReloj, momentoFinParte, formatoTiempo, formatoDescuento } from './reloj.js';
 
 // ============================================================
@@ -1123,6 +1214,7 @@ function publicarEstadoCompleto(golEvento) {
     };
     if (golEvento !== undefined) estado.golEvento = golEvento;
     estado.pantalla = pantallaConfig;
+    estado.youtube = youtube;
     const videos = new Set();
     if (videoCelebracionDefault) videos.add(videoCelebracionDefault);
     jugadores.forEach(j => { if (j.videoCelebracion) videos.add(j.videoCelebracion); });
@@ -1156,6 +1248,17 @@ function aplicarEstadoRemoto(estado) {
     if (estado.pantalla) {
         pantallaConfig = estado.pantalla;
         sliderIds.forEach((id, i) => { const v = pantallaConfig[sliderKeys[i]] || 0; document.getElementById(id).value = v; document.getElementById(id + '-val').textContent = v; });
+    }
+
+    if (estado.youtube) {
+        if (estado.youtube.url !== youtube.url || estado.youtube.activo !== youtube.activo) {
+            ytError = null;
+            const r = leerRecientes().find(x => x.url === estado.youtube.url);
+            ytTitulo = r ? r.titulo : null;
+        }
+        youtube = estado.youtube;
+        if (estado.youtube.url && !ytInput.value) ytInput.value = estado.youtube.url;
+        actualizarUIYouTube();
     }
 
     actualizarMonitorMarcador();
@@ -1373,6 +1476,165 @@ document.getElementById('btn-cancelar-selector').addEventListener('click', () =>
 document.getElementById('btn-cortar').addEventListener('click', () => {
     publicarEstadoCompleto({ ts: Date.now(), cortar: true });
 });
+
+// ============================================================
+//  YOUTUBE EN EL OVERLAY
+// ============================================================
+const YT_RECIENTES_KEY = 'marcador-youtube-recientes';
+let youtube = { activo: false, url: null, videoId: null, listId: null, ts: 0 };
+let ytError = null;
+let ytTitulo = null;
+let toastTimer = null;
+
+const ytInput = document.getElementById('yt-url');
+const ytEstadoEl = document.getElementById('yt-estado');
+const ytErrorEl = document.getElementById('yt-error');
+const ytRecientesEl = document.getElementById('yt-recientes');
+
+function mostrarToast(texto) {
+    const t = document.getElementById('toast');
+    t.textContent = texto;
+    t.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('visible'), 7000);
+}
+
+// Acepta youtube.com/watch?v=, youtu.be/, /shorts/, /live/, /embed/ y listas (list=)
+function parsearYouTube(texto) {
+    if (!texto) return null;
+    let t = texto.trim();
+    if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+    let u;
+    try { u = new URL(t); } catch (e) { return null; }
+    const host = u.hostname.toLowerCase().replace(/^(www\.|m\.|music\.)/, '');
+    const partes = u.pathname.split('/').filter(Boolean);
+    let videoId = null;
+    if (host === 'youtu.be') videoId = partes[0] || null;
+    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+        if (partes[0] === 'watch') videoId = u.searchParams.get('v');
+        else if (['shorts', 'live', 'embed', 'v'].includes(partes[0])) videoId = partes[1] || null;
+    } else return null;
+    if (videoId && !/^[A-Za-z0-9_-]{11}$/.test(videoId)) videoId = null;
+    let listId = u.searchParams.get('list');
+    if (listId && !/^[A-Za-z0-9_-]{10,}$/.test(listId)) listId = null;
+    if (!videoId && !listId) return null;
+    return { videoId, listId: listId || null };
+}
+
+function leerRecientes() {
+    try { return JSON.parse(localStorage.getItem(YT_RECIENTES_KEY)) || []; } catch (e) { return []; }
+}
+function guardarRecientes(lista) {
+    localStorage.setItem(YT_RECIENTES_KEY, JSON.stringify(lista.slice(0, 5)));
+}
+function anadirReciente(url) {
+    const lista = leerRecientes();
+    const previo = lista.find(r => r.url === url);
+    guardarRecientes([{ url, titulo: previo ? previo.titulo : null }, ...lista.filter(r => r.url !== url)]);
+}
+function ponerTituloReciente(url, titulo) {
+    const lista = leerRecientes();
+    const r = lista.find(x => x.url === url);
+    if (r && titulo) { r.titulo = titulo; guardarRecientes(lista); }
+}
+
+function actualizarUIYouTube() {
+    const enYoutube = youtube.activo;
+    ytEstadoEl.classList.toggle('youtube', enYoutube && !ytError);
+    ytEstadoEl.classList.toggle('error', enYoutube && !!ytError);
+    ytEstadoEl.querySelector('.texto').textContent = !enYoutube
+        ? 'En el overlay: Marcador'
+        : ytError ? 'YouTube no se puede mostrar (se ve el marcador)'
+        : 'En el overlay: YouTube' + (ytTitulo ? ' — ' + ytTitulo : '');
+    document.getElementById('btn-yt-volver').disabled = !enYoutube;
+    ytErrorEl.textContent = ytError || '';
+    ytErrorEl.classList.toggle('visible', !!ytError);
+
+    document.getElementById('btn-pantalla-marcador').classList.toggle('activo', !enYoutube);
+    const btnYt = document.getElementById('btn-pantalla-youtube');
+    btnYt.classList.toggle('activo', enYoutube && !ytError);
+    btnYt.classList.toggle('error', enYoutube && !!ytError);
+
+    ytRecientesEl.innerHTML = '';
+    const lista = leerRecientes();
+    if (lista.length) {
+        const sub = document.createElement('div');
+        sub.className = 'sub'; sub.textContent = 'Últimos enlaces';
+        ytRecientesEl.appendChild(sub);
+    }
+    lista.forEach(r => {
+        const b = document.createElement('button');
+        b.className = 'btn-yt-reciente' + (enYoutube && youtube.url === r.url ? ' actual' : '');
+        b.innerHTML = icono('youtube');
+        const span = document.createElement('span');
+        span.textContent = r.titulo || r.url.replace(/^https?:\/\/(www\.)?/, '');
+        b.appendChild(span);
+        b.addEventListener('click', () => { ytInput.value = r.url; mostrarYouTube(r.url); });
+        ytRecientesEl.appendChild(b);
+    });
+}
+
+function mostrarYouTube(url) {
+    const datos = parsearYouTube(url);
+    if (!datos) {
+        ytErrorEl.textContent = 'Ese enlace no es de un vídeo, directo o lista de YouTube.';
+        ytErrorEl.classList.add('visible');
+        mostrarToast('El enlace de YouTube no es válido');
+        return;
+    }
+    // Enlace en formato único, para no repetir el mismo vídeo en "Últimos enlaces"
+    url = datos.videoId
+        ? 'https://youtu.be/' + datos.videoId + (datos.listId ? '?list=' + datos.listId : '')
+        : 'https://www.youtube.com/playlist?list=' + datos.listId;
+    youtube = { activo: true, url, videoId: datos.videoId, listId: datos.listId, ts: Date.now() };
+    ytError = null;
+    const r = leerRecientes().find(x => x.url === url);
+    ytTitulo = r ? r.titulo : null;
+    anadirReciente(url);
+    actualizarUIYouTube();
+    publicarEstadoCompleto();
+}
+
+function volverAlMarcador() {
+    if (!youtube.activo) return;
+    youtube = { ...youtube, activo: false, ts: Date.now() };
+    ytError = null;
+    actualizarUIYouTube();
+    publicarEstadoCompleto();
+}
+
+document.getElementById('btn-yt-mostrar').addEventListener('click', () => mostrarYouTube(ytInput.value));
+ytInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { ytInput.blur(); mostrarYouTube(ytInput.value); } });
+document.getElementById('btn-yt-volver').addEventListener('click', volverAlMarcador);
+
+document.getElementById('btn-pantalla-marcador').addEventListener('click', volverAlMarcador);
+document.getElementById('btn-pantalla-youtube').addEventListener('click', () => {
+    if (youtube.activo) return;
+    const url = youtube.url || (leerRecientes()[0] || {}).url;
+    if (url) { ytInput.value = url; mostrarYouTube(url); return; }
+    // Aún no hay ningún enlace: ir a Preparación para pegar uno
+    document.querySelector('.tab-btn[data-tab="preparacion"]').click();
+    document.getElementById('card-youtube').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    ytInput.focus();
+});
+
+// Avisos que manda el overlay (título del vídeo o error al reproducirlo)
+onAviso((aviso) => {
+    if (!aviso || !aviso.url) return;
+    if (aviso.tipo === 'youtube_titulo') {
+        ponerTituloReciente(aviso.url, aviso.titulo);
+        if (youtube.url === aviso.url) ytTitulo = aviso.titulo;
+        actualizarUIYouTube();
+    } else if (aviso.tipo === 'youtube_error' && youtube.activo && youtube.url === aviso.url) {
+        ytError = aviso.texto;
+        // Un enlace que no se puede mostrar no se guarda entre los últimos
+        guardarRecientes(leerRecientes().filter(r => r.url !== aviso.url));
+        actualizarUIYouTube();
+        mostrarToast('YouTube: ' + aviso.texto);
+    }
+});
+
+actualizarUIYouTube();
 
 // ============================================================
 //  GESTIÓN DE EQUIPOS
