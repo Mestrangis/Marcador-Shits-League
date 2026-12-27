@@ -27,7 +27,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Vicu.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 33,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370791/h9nnkfrzbtfxnzd6blh1.webp"
     },
     {
@@ -37,7 +37,7 @@
       "videoCelebracion": "https://res.cloudinary.com/dnd3g3zgm/video/upload/v1782219558/GOL_arxkzt.mp4",
       "carta": "assets/cartas/Marcos.webp",
       "celebracion": "video",
-      "dorsal": null,
+      "dorsal": 4,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370801/bhwxx5dxxwlhkjevwgxn.webp"
     },
     {
@@ -47,7 +47,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Junquera.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 15,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370808/elostanfzvc6ykqbvhp9.webp"
     },
     {
@@ -57,7 +57,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Pablín.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 6,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370819/zctsnpldphghfxpnpe1o.webp"
     },
     {
@@ -67,7 +67,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Alberto.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 21,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370824/r5ajzwed1acqp72ohrtw.webp"
     },
     {
@@ -77,7 +77,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Casas.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 13,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370832/lii1au5s2bb4l95olm5h.webp"
     },
     {
@@ -87,7 +87,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/David.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 5,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370838/lmfaednzkxtrj9y70nwa.webp"
     },
     {
@@ -97,7 +97,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Enzo.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 11,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370845/iykajg3pb9kbbhtgjenm.webp"
     },
     {
@@ -107,7 +107,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Fernando.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 1,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370851/kmbbmgu0g7enwxrxea5x.webp"
     },
     {
@@ -117,7 +117,7 @@
       "videoCelebracion": null,
       "carta": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370759/mgyojsu4qmtgedllid6m.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 99,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370773/hkudx881vxg5x8syfdv4.webp"
     },
     {
@@ -127,7 +127,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Javi.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 30,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370860/arogc5fbnd0vipinpynb.webp"
     },
     {
@@ -137,7 +137,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Jorge.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 8,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370869/jdm31nmnnolgvftpp4pk.webp"
     },
     {
@@ -147,7 +147,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Mateo.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 22,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370876/hmvhfcd78baleqfuglza.webp"
     },
     {
@@ -157,17 +157,17 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Nacho.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 3,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370884/n11jzfarfddxnvooddy4.webp"
     },
     {
       "nombreCorto": "NICO",
-      "nombreCompleto": "Nico",
+      "nombreCompleto": "Oviaño",
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Nico.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 7,
       "cartaLlamas": null
     },
     {
@@ -177,7 +177,7 @@
       "videoCelebracion": null,
       "carta": "assets/cartas/Puebla.webp",
       "celebracion": "animacion",
-      "dorsal": null,
+      "dorsal": 73,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370895/lawroaqbmdzsuekyuafj.webp"
     },
     {
