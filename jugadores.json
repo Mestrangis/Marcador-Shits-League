@@ -23,172 +23,182 @@
     {
       "nombreCorto": "VICU",
       "nombreCompleto": "Víctor",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Vicu.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370791/h9nnkfrzbtfxnzd6blh1.webp"
     },
     {
       "nombreCorto": "MARCOS",
       "nombreCompleto": "Marcos",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": "https://res.cloudinary.com/dnd3g3zgm/video/upload/v1782219558/GOL_arxkzt.mp4",
       "carta": "assets/cartas/Marcos.webp",
-      "celebracion": "video"
+      "celebracion": "video",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370801/bhwxx5dxxwlhkjevwgxn.webp"
     },
     {
       "nombreCorto": "JUNQUERA",
       "nombreCompleto": "Junquera",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Junquera.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370808/elostanfzvc6ykqbvhp9.webp"
     },
     {
       "nombreCorto": "PABLO",
       "nombreCompleto": "Pablín",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Pablín.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370819/zctsnpldphghfxpnpe1o.webp"
     },
     {
       "nombreCorto": "ALBERTO",
       "nombreCompleto": "Alberto",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Alberto.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370824/r5ajzwed1acqp72ohrtw.webp"
     },
     {
       "nombreCorto": "CASAS",
       "nombreCompleto": "Pelayo",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Casas.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370832/lii1au5s2bb4l95olm5h.webp"
     },
     {
       "nombreCorto": "DAVID",
       "nombreCompleto": "David",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/David.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370838/lmfaednzkxtrj9y70nwa.webp"
     },
     {
       "nombreCorto": "ENZO",
       "nombreCompleto": "Enzo",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Enzo.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370845/iykajg3pb9kbbhtgjenm.webp"
     },
     {
       "nombreCorto": "FERNANDO",
       "nombreCompleto": "Fernando",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Fernando.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370851/kmbbmgu0g7enwxrxea5x.webp"
     },
     {
       "nombreCorto": "GONZALO",
       "nombreCompleto": "Gonzalo",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
-      "carta": null,
-      "celebracion": "animacion"
+      "carta": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370759/mgyojsu4qmtgedllid6m.webp",
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370773/hkudx881vxg5x8syfdv4.webp"
     },
     {
       "nombreCorto": "JAVI",
       "nombreCompleto": "Javi",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Javi.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370860/arogc5fbnd0vipinpynb.webp"
     },
     {
       "nombreCorto": "JORGE",
       "nombreCompleto": "Jorge",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Jorge.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370869/jdm31nmnnolgvftpp4pk.webp"
     },
     {
       "nombreCorto": "MATEO",
       "nombreCompleto": "Mateo",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Mateo.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370876/hmvhfcd78baleqfuglza.webp"
     },
     {
       "nombreCorto": "NACHO",
       "nombreCompleto": "Nacho",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Nacho.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370884/n11jzfarfddxnvooddy4.webp"
     },
     {
       "nombreCorto": "NICO",
       "nombreCompleto": "Nico",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Nico.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": null
     },
     {
       "nombreCorto": "PUEBLA",
       "nombreCompleto": "Puebla",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Puebla.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370895/lawroaqbmdzsuekyuafj.webp"
     },
     {
       "nombreCorto": "LUIS",
       "nombreCompleto": "Luis",
-      "dorsal": null,
-      "cartaLlamas": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Luis.webp",
-      "celebracion": "animacion"
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370905/yxpyni2fmszi36enfvsr.webp"
+    },
+    {
+      "nombreCorto": "CARLOS",
+      "nombreCompleto": "Carlos",
+      "equipo": "SIN_ASIGNAR",
+      "videoCelebracion": null,
+      "carta": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798371552/vizdvowauhbsuoloiv2z.webp",
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798371558/bqhmcm1utyqmpnm4b9up.webp"
     }
   ]
 }
