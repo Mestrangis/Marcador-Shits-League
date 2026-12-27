@@ -29,7 +29,8 @@
       "carta": "assets/cartas/Vicu.webp",
       "celebracion": "animacion",
       "dorsal": 33,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370791/h9nnkfrzbtfxnzd6blh1.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370791/h9nnkfrzbtfxnzd6blh1.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "MARCOS",
@@ -39,7 +40,8 @@
       "carta": "assets/cartas/Marcos.webp",
       "celebracion": "video",
       "dorsal": 4,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370801/bhwxx5dxxwlhkjevwgxn.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370801/bhwxx5dxxwlhkjevwgxn.webp",
+      "volumen": 35
     },
     {
       "nombreCorto": "JUNQUERA",
@@ -49,7 +51,8 @@
       "carta": "assets/cartas/Junquera.webp",
       "celebracion": "animacion",
       "dorsal": 15,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370808/elostanfzvc6ykqbvhp9.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370808/elostanfzvc6ykqbvhp9.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "PABLO",
@@ -59,7 +62,8 @@
       "carta": "assets/cartas/Pablín.webp",
       "celebracion": "animacion",
       "dorsal": 6,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370819/zctsnpldphghfxpnpe1o.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370819/zctsnpldphghfxpnpe1o.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "ALBERTO",
@@ -69,7 +73,8 @@
       "carta": "assets/cartas/Alberto.webp",
       "celebracion": "animacion",
       "dorsal": 21,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370824/r5ajzwed1acqp72ohrtw.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370824/r5ajzwed1acqp72ohrtw.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "CASAS",
@@ -79,7 +84,8 @@
       "carta": "assets/cartas/Casas.webp",
       "celebracion": "animacion",
       "dorsal": 13,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370832/lii1au5s2bb4l95olm5h.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370832/lii1au5s2bb4l95olm5h.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "DAVID",
@@ -89,7 +95,8 @@
       "carta": "assets/cartas/David.webp",
       "celebracion": "animacion",
       "dorsal": 5,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370838/lmfaednzkxtrj9y70nwa.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370838/lmfaednzkxtrj9y70nwa.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "ENZO",
@@ -99,7 +106,8 @@
       "carta": "assets/cartas/Enzo.webp",
       "celebracion": "animacion",
       "dorsal": 11,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370845/iykajg3pb9kbbhtgjenm.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370845/iykajg3pb9kbbhtgjenm.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "FERNANDO",
@@ -109,7 +117,8 @@
       "carta": "assets/cartas/Fernando.webp",
       "celebracion": "animacion",
       "dorsal": 1,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370851/kmbbmgu0g7enwxrxea5x.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370851/kmbbmgu0g7enwxrxea5x.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "GONZALO",
@@ -119,7 +128,8 @@
       "carta": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370759/mgyojsu4qmtgedllid6m.webp",
       "celebracion": "animacion",
       "dorsal": 99,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370773/hkudx881vxg5x8syfdv4.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370773/hkudx881vxg5x8syfdv4.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "JAVI",
@@ -129,7 +139,8 @@
       "carta": "assets/cartas/Javi.webp",
       "celebracion": "animacion",
       "dorsal": 30,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370860/arogc5fbnd0vipinpynb.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370860/arogc5fbnd0vipinpynb.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "JORGE",
@@ -139,7 +150,8 @@
       "carta": "assets/cartas/Jorge.webp",
       "celebracion": "animacion",
       "dorsal": 8,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370869/jdm31nmnnolgvftpp4pk.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370869/jdm31nmnnolgvftpp4pk.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "MATEO",
@@ -149,7 +161,8 @@
       "carta": "assets/cartas/Mateo.webp",
       "celebracion": "animacion",
       "dorsal": 22,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370876/hmvhfcd78baleqfuglza.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370876/hmvhfcd78baleqfuglza.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "NACHO",
@@ -159,7 +172,8 @@
       "carta": "assets/cartas/Nacho.webp",
       "celebracion": "animacion",
       "dorsal": 3,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370884/n11jzfarfddxnvooddy4.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370884/n11jzfarfddxnvooddy4.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "NICO",
@@ -169,7 +183,8 @@
       "carta": "assets/cartas/Nico.webp",
       "celebracion": "animacion",
       "dorsal": 7,
-      "cartaLlamas": null
+      "cartaLlamas": null,
+      "volumen": 100
     },
     {
       "nombreCorto": "PUEBLA",
@@ -179,7 +194,8 @@
       "carta": "assets/cartas/Puebla.webp",
       "celebracion": "animacion",
       "dorsal": 73,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370895/lawroaqbmdzsuekyuafj.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370895/lawroaqbmdzsuekyuafj.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "LUIS",
@@ -189,7 +205,8 @@
       "carta": "assets/cartas/Luis.webp",
       "celebracion": "animacion",
       "dorsal": null,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370905/yxpyni2fmszi36enfvsr.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798370905/yxpyni2fmszi36enfvsr.webp",
+      "volumen": 100
     },
     {
       "nombreCorto": "CARLOS",
@@ -199,7 +216,8 @@
       "carta": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798371552/vizdvowauhbsuoloiv2z.webp",
       "celebracion": "animacion",
       "dorsal": null,
-      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798371558/bqhmcm1utyqmpnm4b9up.webp"
+      "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798371558/bqhmcm1utyqmpnm4b9up.webp",
+      "volumen": 100
     }
   ]
 }
