@@ -1,40 +1,43 @@
 // ============================================================
 //  PREVIA DEL PARTIDO (overlay)
-//  Rotación: escena del logo → alineaciones → logo → …
-//  Todo (animación del logo, fondo, presentación) solo funciona mientras la
-//  previa está a la vista: al ocultarla se para y se libera.
+//  Rotación: logo → alineaciones → logo → …
+//  Dos estilos, Verde y En llamas. Se pasa de uno a otro con una explosión,
+//  y solo durante el logo: las alineaciones salen enteras en el estilo en que
+//  haya acabado el logo.
+//  Todo (animaciones, vídeos, canvas) solo funciona mientras la previa está a
+//  la vista: al ocultarla se para y los vídeos se pausan.
 // ============================================================
 import { LOGO_PATH } from './previa-logo.js';
 import { cartaGrande, normalizarCarta } from './cartas.js';
 
 export const PREVIA_POR_DEFECTO = {
     activa: false,
+    estilo: 'alternando',   // 'alternando' | 'verde' | 'llamas'
     subtitulo: 'El partido empieza en breve',
     pasarAlEmpezar: true,
     yaEmpezo: false,
     reinicio: 0,
-    destacado: 3,        // s: jugador destacado en pantalla
-    entrada: 0.65,       // s: entrada del jugador
-    vuelo: 250,          // ms: vuelo de la carta a su hueco
-    logo: 20,            // s: tiempo del logo en cada vuelta
-    completas: 10,       // s: alineaciones completas antes de volver al logo
-    giro: 10             // s: cada cuánto gira el logo
+    logo: 60,               // s: tiempo del logo en cada vuelta
+    transiciones: 3,        // explosiones verde/llamas durante cada logo
+    destacado: 3,           // s: jugador destacado en pantalla
+    entrada: 0.65,          // s: entrada del jugador
+    vuelo: 250,             // ms: vuelo de la carta a su hueco
+    completas: 10,          // s: alineaciones completas antes de volver al logo
+    giro: 10                // s: cada cuánto gira el logo
 };
 
-// Estilos de la previa. Un estilo nuevo (p. ej. «en llamas») añade aquí su
-// entrada (clase CSS con sus colores y su logo) y se activa con cambiarTema().
-// El cambio de logo se hace solo cuando el logo está de canto, en mitad de un giro.
-export const TEMAS_PREVIA = {
-    liga: {
-        clase: 'tema-liga',
-        logo: {
-            frente: LOGO_PATH,                 // silueta de la cara delantera y del grosor
-            atras: LOGO_PATH,                  // silueta de la cara trasera
-            colorFrente: ['#ffffff', '#f7fffa', '#e2f3e8'],
-            colorCanto: t => `hsl(0,0%,${100 - t * 22}%)`,   // t = 0 delante, 1 detrás
-            colorAtras: '#f4f4f4'
-        }
-    }
+export const VIDEOS_LLAMAS = {
+    bum: 'assets/videos/llamas/bum.mp4',
+    aviva: 'assets/videos/llamas/aviva.mp4',
+    arde: 'assets/videos/llamas/med-arde.mp4'
+};
+
+// Logo 3D del estilo verde (el de llamas es el vídeo del medallón)
+const LOGO = {
+    path: LOGO_PATH,
+    colorFrente: ['#ffffff', '#f7fffa', '#e2f3e8'],
+    colorCanto: t => `hsl(0,0%,${100 - t * 22}%)`,   // t = 0 delante, 1 detrás
+    colorAtras: '#f4f4f4'
 };
 
 const CAPAS = 28, GROSOR = 56;
@@ -42,9 +45,19 @@ const GIRO = 1.3;                      // s que dura la doble vuelta
 const W = 201, H = 230, GAP_X = 40, GAP_Y = 22, Y0 = 300;
 const CX = 560, CY = 545;              // centro de la carta destacada
 const ALTO_DESTACADA = 780;            // px de alto de la carta destacada
+const N_CHISPAS = 70;
 
 const io = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const limitar = (x, a, b) => Math.min(b, Math.max(a, x));
+
+function crearVideo(src, bucle) {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.loop = !!bucle;
+    v.preload = 'auto';
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+    v.src = src;
+    return v;
+}
 
 export function crearPrevia({ antesDe, capas = CAPAS }) {
     let raiz = null, stage = null;
@@ -53,9 +66,23 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
     let jugadores = [];
     let visible = false;
     let corrida = 0;
-    let tema = 'liga', temaPendiente = null;
+    let estilo = 'verde';
+    let escena = null;
+    let enExplosion = false;
     let animaciones = [];
     let rect = { x: 0, y: 0, w: innerWidth, h: innerHeight };
+    const eventos = [];          // registro de lo que pasa (para las pruebas)
+    const evento = (tipo, extra) => { eventos.push({ tipo, t: Math.round(performance.now()), escena, estilo, ...extra }); if (eventos.length > 300) eventos.shift(); };
+
+    // Los vídeos del fuego se crean (y empiezan a descargarse) al abrir el
+    // overlay, para que la primera explosión no se corte
+    const vBum = crearVideo(VIDEOS_LLAMAS.bum);
+    const vAviva = crearVideo(VIDEOS_LLAMAS.aviva);
+    const vArde = crearVideo(VIDEOS_LLAMAS.arde, true);
+    vBum.id = 'previa-bum';
+    vAviva.className = vArde.className = 'vmed';
+    vAviva.id = 'previa-aviva'; vArde.id = 'previa-arde';
+    const videos = [vBum, vAviva, vArde];
 
     // ---------- DOM (se crea la primera vez que se muestra) ----------
     function construir() {
@@ -64,12 +91,15 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
         raiz.id = 'previa';
         raiz.innerHTML = `
 <div id="previa-stage">
-    <div id="previa-halo-x"><div id="previa-halo"></div></div>
-    <div id="previa-puntos"></div>
+    <div id="previa-fondo-llamas" class="solo-llamas"><div id="previa-fuego"></div><div class="arriba"></div></div>
+    <canvas id="previa-brasas" class="solo-llamas" width="960" height="540"></canvas>
+    <div id="previa-halo-x" class="solo-verde"><div id="previa-halo"></div></div>
+    <div id="previa-puntos" class="solo-verde"></div>
     <div class="escena" id="previa-escena-logo">
         <div id="previa-logo-halo"></div>
         <div id="previa-logo3d"><div id="previa-giro"></div></div>
         <img id="previa-marca" src="assets/images/marca-shits-league.png" alt="Shits League">
+        <div id="previa-en-llamas" class="kick solo-llamas">En llamas</div>
         <div id="previa-sub" class="kick"></div>
     </div>
     <div class="escena" id="previa-escena-ali">
@@ -82,13 +112,18 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
         </div>
         <div id="previa-cartas"></div>
     </div>
+    <div id="previa-fx"><i id="previa-punto"></i><i id="previa-luz"></i></div>
 </div>`;
         antesDe.parentNode.insertBefore(raiz, antesDe);
         raiz.querySelectorAll('[id]').forEach(el => { $[el.id.replace('previa-', '')] = el; });
         $.info = raiz.querySelector('#previa-dest .info');
+        $['escena-logo'].insertBefore(vArde, $.marca);
+        $['escena-logo'].insertBefore(vAviva, $.marca);
+        $.fx.insertBefore(vBum, $.luz);
         stage = $.stage;
-        raiz.className = TEMAS_PREVIA[tema].clase;
+        ctxBrasas = $.brasas.getContext('2d');
         construirLogo();
+        ponerClaseEstilo();
         colocar(rect.x, rect.y, rect.w, rect.h);
         pintarSubtitulo();
     }
@@ -96,76 +131,152 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
     // ---------- Logo 3D por capas ----------
     let brillo = null;
     function construirLogo() {
-        const l = TEMAS_PREVIA[tema].logo;
+        const l = LOGO;
         let svgs = '';
         for (let i = capas; i >= 0; i--) {
             const z = -GROSOR / 2 + (GROSOR * (capas - i) / capas);
             const delante = i === 0;
             const relleno = delante ? 'url(#previa-lg)' : l.colorCanto(i / capas);
             svgs += `<svg viewBox="0 0 544 543" style="transform:translateZ(${delante ? GROSOR / 2 + .5 : z}px)">`
-                + (delante ? `<defs><linearGradient id="previa-lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${l.colorFrente[0]}"/><stop offset=".45" stop-color="${l.colorFrente[1]}"/><stop offset="1" stop-color="${l.colorFrente[2]}"/></linearGradient><linearGradient id="previa-sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="previa-cp"><path d="${l.frente}" clip-rule="evenodd"/></clipPath></defs>` : '')
-                + `<path d="${l.frente}" fill="${relleno}" fill-rule="evenodd"/>`
+                + (delante ? `<defs><linearGradient id="previa-lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${l.colorFrente[0]}"/><stop offset=".45" stop-color="${l.colorFrente[1]}"/><stop offset="1" stop-color="${l.colorFrente[2]}"/></linearGradient><linearGradient id="previa-sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="previa-cp"><path d="${l.path}" clip-rule="evenodd"/></clipPath></defs>` : '')
+                + `<path d="${l.path}" fill="${relleno}" fill-rule="evenodd"/>`
                 + (delante ? '<g clip-path="url(#previa-cp)"><rect id="previa-brillo" x="-400" y="-50" width="220" height="700" fill="url(#previa-sh)" transform="rotate(20 272 272)"/></g>' : '')
                 + '</svg>';
         }
-        svgs += `<svg viewBox="0 0 544 543" style="transform:translateZ(${-GROSOR / 2 - .5}px) rotateY(180deg)"><path d="${l.atras}" fill="${l.colorAtras}" fill-rule="evenodd" transform="translate(544 0) scale(-1 1)"/></svg>`;
+        svgs += `<svg viewBox="0 0 544 543" style="transform:translateZ(${-GROSOR / 2 - .5}px) rotateY(180deg)"><path d="${l.path}" fill="${l.colorAtras}" fill-rule="evenodd" transform="translate(544 0) scale(-1 1)"/></svg>`;
         $.giro.innerHTML = svgs;
         brillo = raiz.querySelector('#previa-brillo');
         brilloX = -400;
     }
 
-    function aplicarTema(nombre) {
-        tema = nombre;
-        temaPendiente = null;
-        raiz.className = TEMAS_PREVIA[tema].clase;
-        construirLogo();
+    // ---------- Vídeos ----------
+    const tocar = v => { try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {}); };
+    const verVideo = (v, o, ms = 250) => { v.style.transition = `opacity ${ms}ms`; v.style.opacity = o; };
+    function pausarVideos() { videos.forEach(v => { v.pause(); verVideo(v, 0, 0); }); }
+    let temporizadoresVideo = [];
+    function despuesVideo(ms, fn) { temporizadoresVideo.push(setTimeout(fn, ms)); }
+    function cancelarTemporizadoresVideo() { temporizadoresVideo.forEach(clearTimeout); temporizadoresVideo = []; }
+
+    // Medallón en llamas: solo se reproduce con el logo a la vista
+    function medallonArde() {
+        if (estilo !== 'llamas' || !visible || temporizadoresVideo.length) return;
+        if (vArde.paused) vArde.play().catch(() => {});
+        verVideo(vArde, 1, 400);
     }
 
-    // Cambia de estilo. Si el logo está a la vista, espera al siguiente giro
-    // y cambia el logo justo cuando está de canto.
-    function cambiarTema(nombre) {
-        if (!TEMAS_PREVIA[nombre] || nombre === tema) return;
-        if (!raiz) { tema = nombre; return; }
-        if (rafLogo) temaPendiente = nombre;
-        else aplicarTema(nombre);
+    // ---------- Estilos ----------
+    function ponerClaseEstilo() { if (raiz) raiz.className = 'tema-' + estilo; }
+
+    // Cambio directo, sin animación (al mostrar la previa o al reiniciarla)
+    function ponerEstilo(e) {
+        estilo = e;
+        cancelarTemporizadoresVideo();
+        ponerClaseEstilo();
+        pausarVideos();
+        if (escena === 'logo') medallonArde();
     }
 
-    // ---------- Animación del logo (solo con la escena del logo a la vista) ----------
-    let rafLogo = 0, t0 = 0, ultimoGiro = -99, ryAnterior = null, brilloX = -400;
-    function frameLogo(ahora) {
-        rafLogo = requestAnimationFrame(frameLogo);
+    // En el destello de la explosión, cuando no se ve nada
+    function cambiarEnElDestello(destino) {
+        estilo = destino;
+        cancelarTemporizadoresVideo();
+        ponerClaseEstilo();
+        if (destino === 'llamas') {
+            vArde.pause(); verVideo(vArde, 0, 0);
+            tocar(vAviva); verVideo(vAviva, 1, 0);
+            // Primero aviva.mp4 y luego med-arde.mp4 en bucle
+            despuesVideo(4300, () => {
+                tocar(vArde); verVideo(vArde, 1, 400);
+                despuesVideo(400, () => verVideo(vAviva, 0, 400));
+                despuesVideo(850, () => { vAviva.pause(); temporizadoresVideo = []; });
+            });
+        } else {
+            [vArde, vAviva].forEach(v => { v.pause(); verVideo(v, 0, 0); });
+            girarYa();
+        }
+    }
+
+    // La explosión: el logo se concentra en un punto de luz, destello blanco y
+    // fuego a pantalla completa. El cambio de estilo se hace en el destello.
+    async function explosion(id, destino) {
+        enExplosion = true;
+        evento('explosion', { hacia: destino });
+        $.fx.classList.add('activo');
+        girarYa();
+        animar($.punto, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1)', offset: .55 }, { opacity: 1, transform: 'scale(.35)', offset: .92 }, { opacity: 0, transform: 'scale(.1)' }], { duration: 1100 });
+        const encoger = [animar($.giro, [{ scale: '1' }, { scale: '1', offset: .3 }, { scale: '.05' }], { duration: 1050, easing: 'cubic-bezier(.6,0,.9,.4)' })];
+        if (estilo === 'llamas') encoger.push(animar(vArde, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1)', offset: .3 }, { transform: 'scale(.05)', opacity: 0 }], { duration: 1050, easing: 'cubic-bezier(.6,0,.9,.4)' }));
+        try {
+            await esperar(1100); if (id !== corrida) return;
+            tocar(vBum); vBum.style.transition = ''; vBum.style.opacity = 1;
+            const crecer = animar(vBum, [{ transform: 'scale(1.15)' }, { transform: 'scale(1.75)' }], { duration: 2900, easing: 'cubic-bezier(.1,.7,.3,1)' });
+            animar($.luz, [{ opacity: 1 }, { opacity: 1, offset: .22 }, { opacity: 0 }], { duration: 750, easing: 'ease-out' });
+            await esperar(120); if (id !== corrida) return;
+            encoger.forEach(a => a.cancel());
+            cambiarEnElDestello(destino);
+            evento('destello', { hacia: destino });
+            await esperar(2200); if (id !== corrida) return;
+            vBum.style.transition = 'opacity .6s'; vBum.style.opacity = 0;
+            await esperar(650);
+            vBum.pause(); vBum.style.transition = ''; crecer.cancel();
+        } finally {
+            enExplosion = false;
+            if (raiz) $.fx.classList.remove('activo');
+            evento('fin-explosion');
+        }
+    }
+
+    // ---------- Animación por frames: logo, resplandor y chispas ----------
+    let raf = 0, t0 = 0, ultimoGiro = -99, brilloX = -400, logoActivo = false;
+    let ctxBrasas = null, tPrevChispas = 0;
+    const nuevaChispa = edad => ({ x: Math.random() * 960, y: 560 - edad * 560, v: 18 + Math.random() * 40, r: .8 + Math.random() * 1.8, f: Math.random() * 6, d: Math.random() * 30 - 15 });
+    const chispas = Array.from({ length: N_CHISPAS }, () => nuevaChispa(Math.random()));
+    const girarYa = () => { ultimoGiro = (performance.now() - t0) / 1000; };
+
+    function frame(ahora) {
+        raf = requestAnimationFrame(frame);
         const t = (ahora - t0) / 1000;
-        if (t - ultimoGiro >= cfg.giro) ultimoGiro = t;
-        const g = limitar((t - ultimoGiro) / GIRO, 0, 1);
-        const avance = io(g);
-        const ry = Math.sin(t * 1.1) * 18 + avance * 720;
-        const rx = Math.sin(t * .7) * 8;
-        const fy = Math.sin(t * 1.2) * 12;
-        // Cambio de logo: a mitad del giro, al pasar de canto (ry = 90 + k·180)
-        if (temaPendiente && g > 0 && g < 1 && avance >= .5 && ryAnterior !== null
-            && Math.floor((ry - 90) / 180) !== Math.floor((ryAnterior - 90) / 180)) aplicarTema(temaPendiente);
-        ryAnterior = ry;
-        $.giro.style.transform = `translateY(${fy.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${(1 + Math.sin(g * Math.PI) * .06).toFixed(4)})`;
-        const bx = Math.round(-400 + limitar((t - ultimoGiro - GIRO + .2) / 1.1, 0, 1) * 1300);
-        if (bx !== brilloX && brillo) { brilloX = bx; brillo.setAttribute('x', bx); }
-        $['logo-halo'].style.opacity = (.8 + Math.sin(t * 2) * .2 + Math.sin(g * Math.PI) * .3).toFixed(3);
+        if (logoActivo) {
+            if (t - ultimoGiro >= cfg.giro) ultimoGiro = t;
+            const g = limitar((t - ultimoGiro) / GIRO, 0, 1);
+            // En llamas el logo 3D no se ve (está el vídeo): no se mueve, salvo en la explosión
+            if (estilo === 'verde' || enExplosion) {
+                const ry = Math.sin(t * 1.1) * 18 + io(g) * 720;
+                const rx = Math.sin(t * .7) * 8;
+                const fy = Math.sin(t * 1.2) * 12;
+                $.giro.style.transform = `translateY(${fy.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${(1 + Math.sin(g * Math.PI) * .06).toFixed(4)})`;
+                const bx = Math.round(-400 + limitar((t - ultimoGiro - GIRO + .2) / 1.1, 0, 1) * 1300);
+                if (bx !== brilloX && brillo) { brilloX = bx; brillo.setAttribute('x', bx); }
+            }
+            $['logo-halo'].style.opacity = (.8 + Math.sin(t * 2) * .2 + Math.sin(g * Math.PI) * .3).toFixed(3);
+        }
+        if (estilo === 'llamas') {
+            $.fuego.style.opacity = (.75 + Math.sin(t * 7) * .08 + Math.sin(t * 13.3) * .06 + Math.sin(t * 2.1) * .1).toFixed(3);
+            dibujarChispas(t);
+        }
     }
-    function arrancarLogo() {
-        if (rafLogo) return;
-        t0 = performance.now();
-        ultimoGiro = -cfg.giro + 1.5;   // primer giro a los 1,5 s
-        ryAnterior = null;
-        rafLogo = requestAnimationFrame(frameLogo);
+    function dibujarChispas(t) {
+        const dt = Math.min(.05, Math.max(0, t - tPrevChispas)); tPrevChispas = t;
+        const c2 = ctxBrasas;
+        c2.clearRect(0, 0, 960, 540);
+        c2.globalCompositeOperation = 'lighter';
+        for (const c of chispas) {
+            c.y -= c.v * dt; c.x += Math.sin(t * 1.5 + c.f) * c.d * dt;
+            if (c.y < -10) Object.assign(c, nuevaChispa(0));
+            const a = limitar(c.y / 540, 0, 1) * (.6 + Math.sin(t * 8 + c.f) * .4);
+            c2.fillStyle = `rgba(255,${120 + Math.round(c.f * 15)},40,${a.toFixed(3)})`;
+            c2.beginPath(); c2.arc(c.x, c.y, c.r, 0, 6.3); c2.fill();
+        }
     }
-    function pararLogo() {
-        if (rafLogo) cancelAnimationFrame(rafLogo);
-        rafLogo = 0;
-        if (temaPendiente) aplicarTema(temaPendiente);
+    function arrancarFrames() {
+        if (raf) return;
+        t0 = performance.now(); tPrevChispas = 0;
+        raf = requestAnimationFrame(frame);
     }
+    function pararFrames() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 
     // ---------- Utilidades ----------
     const esperar = ms => new Promise(r => setTimeout(r, ms));
-    // Espera los segundos de cfg[clave]; si se cambian mientras espera, cuenta el valor nuevo
     async function esperarConfig(clave, id) {
         const inicio = performance.now();
         while (id === corrida && performance.now() - inicio < cfg[clave] * 1000) await esperar(200);
@@ -173,7 +284,8 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
     function animar(el, keyframes, opciones) {
         const a = el.animate(keyframes, { fill: 'forwards', ...opciones });
         animaciones.push(a);
-        a.finished.then(() => { animaciones = animaciones.filter(x => x !== a); }, () => {});
+        const quitar = () => { animaciones = animaciones.filter(x => x !== a); };
+        a.finished.then(quitar, quitar);
         return a;
     }
     async function terminada(a) { try { await a.finished; } catch (e) {} }
@@ -187,7 +299,6 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
             img.src = url;
         });
     }
-
     function pintarSubtitulo() {
         if (!raiz) return;
         const texto = (cfg.subtitulo || '').trim() || PREVIA_POR_DEFECTO.subtitulo;
@@ -195,19 +306,28 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
     }
 
     // ---------- Escenas ----------
-    let temporizadorParar = null;
+    let temporizadorLogo = null;
     function verLogo() {
-        clearTimeout(temporizadorParar);
+        clearTimeout(temporizadorLogo);
+        escena = 'logo';
         $['escena-ali'].classList.remove('visible');
         $['escena-logo'].classList.add('visible');
-        arrancarLogo();
+        if (!logoActivo) { logoActivo = true; ultimoGiro = (performance.now() - t0) / 1000 - cfg.giro + 1.5; }
+        medallonArde();
+        evento('escena');
     }
     function verAlineaciones() {
+        escena = 'alineaciones';
         $['escena-logo'].classList.remove('visible');
         $['escena-ali'].classList.add('visible');
-        // Cuando el logo ya no se ve (fundido de 0,8 s) se para su animación
-        clearTimeout(temporizadorParar);
-        temporizadorParar = setTimeout(pararLogo, 850);
+        evento('escena');
+        // Cuando el logo ya no se ve (fundido de 0,8 s) se para su animación y su vídeo
+        clearTimeout(temporizadorLogo);
+        temporizadorLogo = setTimeout(() => {
+            logoActivo = false;
+            cancelarTemporizadoresVideo();
+            [vArde, vAviva].forEach(v => { v.pause(); verVideo(v, 0, 0); });
+        }, 850);
     }
 
     function equipos() {
@@ -253,10 +373,15 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
         const n = j.dorsal;
         return n === null || n === undefined || n === '' || isNaN(Number(n)) ? null : String(Math.trunc(Number(n)));
     }
+    // En llamas, la carta roja si la tiene
+    function cartaDe(j) {
+        const url = estilo === 'llamas' && j.cartaLlamas ? j.cartaLlamas : j.carta;
+        return url ? cartaGrande(normalizarCarta(url)) : null;
+    }
 
     async function presentar(j, equipo, hueco, id) {
         if (id !== corrida) return;
-        const carta = j.carta ? cartaGrande(normalizarCarta(j.carta)) : null;
+        const carta = cartaDe(j);
         if (carta) await cargarImagen(carta);
         if (id !== corrida) return;
 
@@ -292,13 +417,13 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
         $['dest-num'].textContent = dorsal ? '#' + dorsal : '';
         $['dest-num'].style.display = dorsal ? '' : 'none';
         $.dorsal.textContent = dorsal || '';
+        evento('jugador', { nombre: nombreDe(j), carta });
 
         // Cada tramo lleva su propia duración y su propio suavizado.
         // 1) Entrada
         const entrada = cfg.entrada * 1000;
-        const quieto = cfg.destacado * 1000;
         if (dorsal) animar($.dorsal, [{ transform: 'translateX(120px)' }, { transform: 'translateX(-120px)' }],
-            { duration: entrada + quieto + cfg.vuelo, easing: 'linear' });
+            { duration: entrada + cfg.destacado * 1000 + cfg.vuelo, easing: 'linear' });
         animar($.dest, [{ opacity: 0 }, { opacity: 1 }], { duration: entrada * .8, easing: 'ease-out' });
         animar($.info, [{ opacity: 0, transform: 'translateX(80px)' }, { opacity: 1, transform: 'none' }],
             { duration: entrada * .7, delay: entrada * .5, easing: 'cubic-bezier(.2,.7,.2,1)' });
@@ -348,42 +473,65 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
         }
         if (id !== corrida) return;
         $.vs.classList.add('visible');
+        evento('vs');
     }
 
     // ---------- Rotación ----------
-    let escena = null;
-    async function rotacion(id, empezarPor) {
-        let paso = empezarPor;
+    const estiloFijo = () => cfg.estilo === 'verde' || cfg.estilo === 'llamas' ? cfg.estilo : null;
+
+    // Tramo del logo. En «Alternando» hay N explosiones repartidas por igual en
+    // el tiempo del logo; con un estilo fijo, solo una si hay que cambiar a él.
+    // Los tiempos se leen en cada vuelta del bucle: los sliders valen al momento.
+    async function tramoLogo(id) {
+        verLogo();
+        const inicio = performance.now();
+        let hechas = 0;
         while (id === corrida) {
-            if (paso === 'logo') {
-                escena = 'logo';
-                verLogo();
-                await esperarConfig('logo', id);
-                paso = 'alineaciones';
+            const t = performance.now() - inicio;
+            const fijo = estiloFijo();
+            if (fijo) {
+                if (fijo !== estilo && t > 1500) { await explosion(id, fijo); continue; }
             } else {
-                const { verde, negro } = equipos();
-                if (!verde.length && !negro.length) {   // nadie en Verde ni en Negro: solo el logo
-                    if (escena !== 'logo') paso = 'logo';
-                    else await esperarConfig('logo', id);
+                const n = Math.max(0, Math.round(cfg.transiciones || 0));
+                if (hechas < n && t >= cfg.logo * 1000 * (hechas + 1) / (n + 1)) {
+                    hechas++;
+                    await explosion(id, estilo === 'verde' ? 'llamas' : 'verde');
                     continue;
                 }
-                escena = 'alineaciones';
-                verAlineaciones();
-                await alineaciones(id);
-                if (id !== corrida) return;
-                await esperarConfig('completas', id);
-                paso = 'logo';
             }
+            if (t >= cfg.logo * 1000) return;
+            await esperar(100);
         }
     }
 
-    async function empezar(paso) {
+    async function rotacion(id) {
+        while (id === corrida) {
+            await tramoLogo(id);
+            if (id !== corrida) return;
+            const { verde, negro } = equipos();
+            if (!verde.length && !negro.length) continue;   // nadie en Verde ni en Negro: solo el logo
+            verAlineaciones();
+            await alineaciones(id);
+            if (id !== corrida) return;
+            await esperarConfig('completas', id);
+        }
+    }
+
+    async function empezar() {
         const id = ++corrida;
         limpiarAlineaciones();
+        cancelarTemporizadoresVideo();
+        enExplosion = false;
+        $.fx.classList.remove('activo');
+        vBum.pause(); vBum.style.opacity = 0;
+        escena = null;
+        logoActivo = false;
+        ponerEstilo(estiloFijo() || 'verde');
         // Se espera a la fuente (está en el propio servidor) para medir bien los nombres
         try { await Promise.race([document.fonts.load('900 100px "Rubik Previa"'), esperar(1500)]); } catch (e) {}
         if (id !== corrida) return;
-        rotacion(id, paso);
+        evento('empezar');
+        rotacion(id);
     }
 
     // ---------- API ----------
@@ -403,16 +551,26 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
         if (si) {
             construir();
             document.body.classList.add('modo-previa');
-            escena = null;
-            empezar('logo');
+            arrancarFrames();
+            empezar();
         } else {
             corrida++;
             limpiarAlineaciones();
-            clearTimeout(temporizadorParar);
-            pararLogo();
+            clearTimeout(temporizadorLogo);
+            cancelarTemporizadoresVideo();
+            pararFrames();
+            pausarVideos();
+            logoActivo = false;
+            enExplosion = false;
             escena = null;
-            if (raiz) { $['escena-logo'].classList.remove('visible'); $['escena-ali'].classList.remove('visible'); }
+            if (raiz) {
+                raiz.getAnimations({ subtree: true }).forEach(a => { if (!(a instanceof CSSAnimation)) a.cancel(); });
+                $.fx.classList.remove('activo');
+                $['escena-logo'].classList.remove('visible');
+                $['escena-ali'].classList.remove('visible');
+            }
             document.body.classList.remove('modo-previa');
+            evento('ocultar');
         }
     }
 
@@ -420,21 +578,26 @@ export function crearPrevia({ antesDe, capas = CAPAS }) {
     function aplicarConfig(datos) {
         cfg = { ...PREVIA_POR_DEFECTO, ...(datos || {}) };
         pintarSubtitulo();
-        // «Volver a empezar las alineaciones»: solo cuenta un reinicio nuevo
+        // «Volver a empezar la previa»: solo cuenta un reinicio nuevo
         const reinicio = cfg.reinicio || 0;
         const nuevo = reinicioVisto !== null && reinicio !== reinicioVisto;
         reinicioVisto = reinicio;
+        if (nuevo && visible && cfg.activa) { empezar(); return; }
         mostrar(!!cfg.activa);
-        if (nuevo && visible) {
-            const { verde, negro } = equipos();
-            if (verde.length || negro.length) empezar('alineaciones');
-        }
     }
 
     function aplicarJugadores(lista) { jugadores = Array.isArray(lista) ? lista : []; }
 
     return {
-        colocar, mostrar, aplicarConfig, aplicarJugadores, cambiarTema,
-        get estado() { return { visible, escena, corrida, logoAnimando: !!rafLogo, capas, tema }; }
+        colocar, mostrar, aplicarConfig, aplicarJugadores,
+        videosLlamas: Object.values(VIDEOS_LLAMAS),
+        get estado() {
+            return {
+                visible, escena, estilo, enExplosion, corrida, capas,
+                animando: !!raf,
+                videosReproduciendo: videos.filter(v => !v.paused).map(v => v.id),
+                eventos: eventos.slice()
+            };
+        }
     };
 }

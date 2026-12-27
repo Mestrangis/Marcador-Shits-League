@@ -1,8 +1,7 @@
 /* ============================================================
    PREVIA DEL PARTIDO (overlay)
-   Estilo «Oscuro con letras de la liga» y logo «Todo blanco».
-   Los colores están en variables: un estilo nuevo (p. ej. «en llamas»)
-   solo tiene que definir otra clase .tema-… con sus valores.
+   Dos estilos: Verde (#previa.tema-verde) y En llamas (#previa.tema-llamas).
+   Los colores están en variables: cada estilo define los suyos.
    ============================================================ */
 @font-face {
     font-family: 'Rubik Previa';
@@ -23,6 +22,7 @@
     --previa-halo-logo-suave: rgba(31,224,101,.08);
     --previa-sombra: rgba(0,60,20,.35);
     --previa-velo: rgba(4,14,9,.86);
+    --previa-vs-sombra: 0 8px 30px rgba(0,60,20,.45);
     --previa-dorsal: rgba(255,255,255,.12);
     --previa-negro: #0b0b0b;
     --previa-hueco-1: #17382a;         /* jugador sin carta */
@@ -35,6 +35,18 @@
     background: var(--previa-fondo);
     color: var(--previa-texto);
 }
+/* En llamas: negro, resplandor naranja y chispas; el medallón es un vídeo */
+#previa.tema-llamas {
+    --previa-fondo: #060302;
+    --previa-acento: #ff9a3c;
+    --previa-halo-logo: rgba(255,120,30,.32);
+    --previa-halo-logo-suave: rgba(255,80,0,.08);
+    --previa-velo: linear-gradient(90deg, rgba(6,3,2,.92), rgba(40,10,0,.85));
+    --previa-vs-sombra: 0 0 40px rgba(255,110,20,.7);
+    --previa-dorsal: rgba(255,140,50,.1);
+    --previa-hueco-1: #3a1a0c;
+    --previa-hueco-2: #1a0904;
+}
 body.modo-previa #previa { display: block; }
 body.modo-previa #zona-youtube { display: none; }
 body.modo-previa #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidden; }
@@ -44,7 +56,18 @@ body.modo-previa #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidden
     width: 1920px; height: 1080px;
     transform-origin: 0 0;
     overflow: hidden;
+    background: var(--previa-fondo);
 }
+/* Fondo de cada estilo (display:none para que el otro no gaste nada) */
+#previa.tema-llamas .solo-verde, #previa.tema-verde .solo-llamas { display: none; }
+#previa-fondo-llamas { position: absolute; inset: 0; }
+#previa-fuego {
+    position: absolute; left: -200px; right: -200px; bottom: -420px; height: 900px; border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(255,110,20,.55), rgba(200,40,0,.22) 40%, transparent 70%);
+    will-change: opacity;
+}
+#previa-fondo-llamas .arriba { position: absolute; inset: 0; background: radial-gradient(circle at 50% 32%, rgba(255,140,40,.16), transparent 45%); }
+#previa-brasas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
 
 /* --- Fondo: rejilla de puntos y halo verde (animaciones CSS; se paran solas con display:none) --- */
 #previa-puntos {
@@ -93,6 +116,25 @@ body.modo-previa #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidden
     will-change: opacity;
 }
 #previa-logo3d { position: absolute; left: 688px; top: 30px; width: 544px; height: 543px; perspective: 1600px; transform: scale(.92); }
+#previa.tema-llamas #previa-logo3d { top: 0; transform: scale(.8); visibility: hidden; }
+/* Medallón en llamas (vídeo). El aro queda centrado en (960, 350) */
+#previa .vmed {
+    position: absolute; left: 610px; top: -228px; width: 700px; height: 910px;
+    mix-blend-mode: screen; opacity: 0; pointer-events: none;
+    -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent);
+}
+#previa-en-llamas { position: absolute; left: 0; width: 1920px; top: 908px; text-align: center; font-size: 30px !important; letter-spacing: .6em !important; color: var(--previa-acento) !important; text-shadow: 0 0 24px rgba(255,110,20,.6) !important; }
+#previa.tema-llamas #previa-sub { top: 975px; }
+
+/* Explosión entre estilos, por encima de todo. El mix-blend-mode va en el
+   contenedor: si fuera en el vídeo, el z-index del contenedor lo aislaría
+   y se vería negro en vez de sumarse. */
+#previa-fx { position: absolute; inset: 0; z-index: 100; pointer-events: none; mix-blend-mode: screen; display: none; }
+#previa-fx.activo { display: block; }
+#previa-punto { position: absolute; left: 960px; top: 300px; width: 160px; height: 160px; margin: -80px; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle, #fff 0 7%, #ffd98a 12%, #ff7a1890 24%, #ff3b0030 45%, #0000 68%); }
+#previa-bum { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 28%; opacity: 0; }
+#previa-luz { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 28%, #fff 0 30%, #ffe2a0 60%, #ff9a3c); }
 #previa-giro { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
 #previa-giro svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #previa-marca { position: absolute; left: 630px; top: 618px; width: 660px; filter: drop-shadow(0 6px 18px rgba(0,60,20,.3)); }
@@ -135,7 +177,7 @@ body.modo-previa #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidden
 #previa-vs {
     position: absolute; left: 860px; width: 200px; top: 470px; text-align: center;
     font-family: var(--previa-letra); font-weight: 900; font-size: 130px;
-    color: var(--previa-texto); text-shadow: 0 8px 30px rgba(0,60,20,.45);
+    color: var(--previa-texto); text-shadow: var(--previa-vs-sombra);
     opacity: 0; transform: scale(2.2);
 }
 #previa-vs.visible { animation: previa-vs .5s cubic-bezier(.2,1.6,.4,1) forwards; }

@@ -6,7 +6,7 @@
 //  - HTML, JS, jugadores.json: primero la red, pero si en 3 s no contesta
 //    se usa la copia en caché (y la red sigue actualizándola por detrás).
 // ============================================================
-const VERSION = 'marcador-v7';
+const VERSION = 'marcador-v8';
 const CACHE_ASSETS = VERSION + '-assets';
 const CACHE_PAGINAS = VERSION + '-paginas';
 const ESPERA_RED = 3000;
@@ -30,7 +30,10 @@ const PAGINAS = [
 // funcione aunque el ordenador del overlay se quede sin internet
 const ASSETS_PREVIOS = [
     './assets/fuentes/Rubik-latin.woff2',
-    './assets/images/marca-shits-league.png'
+    './assets/images/marca-shits-league.png',
+    './assets/videos/llamas/bum.mp4',
+    './assets/videos/llamas/aviva.mp4',
+    './assets/videos/llamas/med-arde.mp4'
 ];
 
 self.addEventListener('install', (e) => {
@@ -62,11 +65,42 @@ self.addEventListener('fetch', (e) => {
 
 async function primeroCache(req) {
     const cache = await caches.open(CACHE_ASSETS);
+    const rango = req.headers.get('range');
+    if (rango) return conRango(cache, req, rango);
     const guardada = await cache.match(req, { ignoreSearch: true });
     if (guardada) return guardada;
     const resp = await fetch(req);
     if (resp && resp.status === 200) cache.put(req, resp.clone()).catch(() => {});
     return resp;
+}
+
+// Los vídeos se piden por trozos (cabecera Range). Se guarda el archivo entero
+// y se contesta con el trozo pedido (206), como haría el servidor.
+async function conRango(cache, req, rango) {
+    let entera = await cache.match(req.url, { ignoreSearch: true });
+    if (!entera) {
+        const resp = await fetch(req.url);
+        if (!resp || resp.status !== 200) return fetch(req);
+        await cache.put(req.url, resp.clone()).catch(() => {});
+        entera = resp;
+    }
+    const datos = await entera.arrayBuffer();
+    const total = datos.byteLength;
+    const m = /bytes=(\d*)-(\d*)/.exec(rango);
+    let ini = m && m[1] !== '' ? Number(m[1]) : 0;
+    let fin = m && m[2] !== '' ? Number(m[2]) : total - 1;
+    if (m && m[1] === '' && m[2] !== '') { ini = Math.max(0, total - Number(m[2])); fin = total - 1; }
+    fin = Math.min(fin, total - 1);
+    if (ini >= total || ini > fin) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${total}` } });
+    return new Response(datos.slice(ini, fin + 1), {
+        status: 206,
+        headers: {
+            'Content-Type': entera.headers.get('Content-Type') || 'video/mp4',
+            'Content-Range': `bytes ${ini}-${fin}/${total}`,
+            'Content-Length': String(fin - ini + 1),
+            'Accept-Ranges': 'bytes'
+        }
+    });
 }
 
 async function primeroRed(e) {

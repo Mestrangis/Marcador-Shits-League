@@ -630,7 +630,13 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
 .pv-slider input[type=range] { width: 100%; margin-top: 6px; }
 #card-previa .campo { margin-bottom: 12px; }
 #card-previa .btn-sec { width: 100%; margin: 10px 0 4px; }
+#card-previa .segmentos { margin-bottom: 4px; }
+#pv-estilo-nota { margin: 0 0 14px; }
 .ed-dorsal { max-width: 120px; }
+.ed-llamas { display: flex; gap: 10px; align-items: flex-start; }
+.ed-llamas .campo-texto { flex: 1; min-width: 0; }
+.ed-llamas-mini { width: 52px; height: 60px; flex-shrink: 0; border-radius: 6px; background: #1a0904; border: 1px solid #5a2410; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.ed-llamas-mini img { width: 100%; height: 100%; object-fit: contain; }
 
 /* ====== JUGADORES ====== */
 input, textarea { -webkit-user-select: text; user-select: text; }
@@ -877,6 +883,13 @@ function icono(nombre) {
 
     <div class="card" id="card-previa">
         <div class="card-title">Previa</div>
+        <div class="campo"><span class="campo-titulo">Estilo</span>
+            <div class="segmentos" id="pv-estilo">
+                <button data-v="alternando">Alternando</button>
+                <button data-v="verde">Solo verde</button>
+                <button data-v="llamas">Solo en llamas</button>
+            </div></div>
+        <p class="nota" id="pv-estilo-nota"></p>
         <label class="campo"><span class="campo-titulo">Subt&iacute;tulo</span>
             <input class="campo-texto" id="pv-subtitulo" maxlength="60" placeholder="El partido empieza en breve" autocomplete="off" spellcheck="false"></label>
         <label class="interruptor">
@@ -885,7 +898,7 @@ function icono(nombre) {
             <span class="pista"></span>
         </label>
         <p class="nota">Al darle a Reanudar por primera vez en el partido, el overlay pasa solo de la previa al marcador.</p>
-        <button class="btn-sec" id="pv-reiniciar"><svg class="ico" aria-hidden="true"><use href="#i-deshacer"/></svg> Volver a empezar las alineaciones</button>
+        <button class="btn-sec" id="pv-reiniciar"><svg class="ico" aria-hidden="true"><use href="#i-deshacer"/></svg> Volver a empezar la previa</button>
         <div id="pv-sliders"></div>
     </div>
 
@@ -1045,6 +1058,17 @@ function icono(nombre) {
                         <button id="ed-quitar-carta"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg> Quitar carta</button>
                     </div>
                     <div class="galeria" id="ed-galeria"></div>
+                </div>
+                <div class="campo">
+                    <span class="campo-titulo">Carta en llamas (roja, para la previa)</span>
+                    <div class="ed-llamas">
+                        <input class="campo-texto" id="ed-carta-llamas" placeholder="Si no tiene, se usa la carta normal" autocomplete="off" autocapitalize="off" spellcheck="false">
+                        <div class="ed-llamas-mini"><img id="ed-llamas-img" alt=""></div>
+                    </div>
+                    <div class="fila-botones">
+                        <button id="ed-subir-llamas"><svg class="ico" aria-hidden="true"><use href="#i-subir"/></svg> Subir carta</button>
+                        <button id="ed-quitar-llamas"><svg class="ico" aria-hidden="true"><use href="#i-cerrar"/></svg> Quitar</button>
+                    </div>
                 </div>
                 <div class="campo">
                     <span class="campo-titulo">V&iacute;deo de celebraci&oacute;n</span>
@@ -1327,6 +1351,7 @@ function normalizarJugador(j, origen) {
         carta: normalizarCarta(j.carta),
         celebracion: CELEBRACIONES.includes(j.celebracion) ? j.celebracion : 'animacion',
         dorsal: normalizarDorsal(j.dorsal),
+        cartaLlamas: normalizarCarta(j.cartaLlamas),
         origen: j.origen || origen || 'nuevo'
     };
 }
@@ -1339,11 +1364,13 @@ function normalizarDorsal(v) {
 }
 
 function serializarRepo(lista) {
-    // El dorsal solo se añade si lo hay: así las referencias guardadas antes de
-    // existir el campo siguen siendo iguales
+    // El dorsal y la carta en llamas solo se añaden si los hay: así las
+    // referencias guardadas antes de existir esos campos siguen siendo iguales
     return JSON.stringify(lista.map(j => {
         const fila = [j.nombreCorto, j.nombreCompleto, j.videoCelebracion || null, j.carta || null, j.celebracion || 'animacion'];
-        if (j.dorsal !== null && j.dorsal !== undefined) fila.push(j.dorsal);
+        const dorsal = j.dorsal === undefined ? null : j.dorsal;
+        if (dorsal !== null || j.cartaLlamas) fila.push(dorsal);
+        if (j.cartaLlamas) fila.push(j.cartaLlamas);
         return fila;
     }));
 }
@@ -1378,7 +1405,7 @@ async function cargarJugadores() {
 
 // Las rutas antiguas de las cartas (.png) cuentan como las nuevas (.webp)
 function normalizarReferencia(ref) {
-    try { return JSON.stringify(JSON.parse(ref).map(f => { f[3] = normalizarCarta(f[3]); return f; })); }
+    try { return JSON.stringify(JSON.parse(ref).map(f => { f[3] = normalizarCarta(f[3]); if (f[6]) f[6] = normalizarCarta(f[6]); return f; })); }
     catch (e) { return ref; }
 }
 
@@ -1826,15 +1853,17 @@ document.getElementById('btn-cortar').addEventListener('click', () => {
 //  8 veces por segundo y siempre el valor final al soltar.
 // ============================================================
 const PREVIA_DEF = {
-    activa: false, subtitulo: 'El partido empieza en breve', pasarAlEmpezar: true, yaEmpezo: false, reinicio: 0,
-    destacado: 3, entrada: 0.65, vuelo: 250, logo: 20, completas: 10, giro: 10
+    activa: false, estilo: 'alternando', subtitulo: 'El partido empieza en breve', pasarAlEmpezar: true, yaEmpezo: false, reinicio: 0,
+    logo: 60, transiciones: 3, destacado: 3, entrada: 0.65, vuelo: 250, completas: 10, giro: 10
 };
+const PREVIA_ESTILOS = ['alternando', 'verde', 'llamas'];
 const seg = v => Number(v).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' s';
 const PREVIA_SLIDERS = [
+    { clave: 'logo', texto: 'Tiempo del logo en cada vuelta', min: 10, max: 180, paso: 1, fmt: seg },
+    { clave: 'transiciones', texto: 'Transiciones verde/llamas durante el logo', min: 0, max: 6, paso: 1, fmt: v => String(v) },
     { clave: 'destacado', texto: 'Jugador destacado en pantalla', min: 1, max: 8, paso: 0.5, fmt: seg },
     { clave: 'entrada', texto: 'Entrada del jugador', min: 0.2, max: 1.5, paso: 0.05, fmt: seg },
     { clave: 'vuelo', texto: 'Vuelo de la carta a su hueco', min: 0, max: 1000, paso: 10, fmt: v => v + ' ms' },
-    { clave: 'logo', texto: 'Tiempo del logo en cada vuelta', min: 5, max: 60, paso: 1, fmt: seg },
     { clave: 'completas', texto: 'Alineaciones completas antes de volver al logo', min: 3, max: 30, paso: 1, fmt: seg },
     { clave: 'giro', texto: 'Cada cuánto gira el logo', min: 4, max: 30, paso: 1, fmt: seg }
 ];
@@ -1902,6 +1931,12 @@ function pintarPrevia() {
     });
     if (document.activeElement !== pvSubtitulo) pvSubtitulo.value = previa.subtitulo || '';
     pvPasar.checked = previa.pasarAlEmpezar !== false;
+    const estilo = PREVIA_ESTILOS.includes(previa.estilo) ? previa.estilo : 'alternando';
+    document.querySelectorAll('#pv-estilo button').forEach(b => b.classList.toggle('activo', b.dataset.v === estilo));
+    document.getElementById('pv-estilo-nota').textContent = estilo === 'alternando'
+        ? 'Cambia entre verde y en llamas con una explosión, solo mientras se ve el logo. Las alineaciones salen enteras en un estilo.'
+        : 'Siempre ' + (estilo === 'verde' ? 'verde' : 'en llamas') + ', sin transiciones.';
+    document.getElementById('pv-transiciones').disabled = estilo !== 'alternando';
     pvReiniciar.disabled = !previa.activa;
     pvReiniciar.title = previa.activa ? '' : 'La previa no se está mostrando';
     if (youtubeListo) actualizarUIYouTube();
@@ -1910,10 +1945,11 @@ function pintarPrevia() {
 pvSubtitulo.addEventListener('input', () => cambiarPrevia({ subtitulo: pvSubtitulo.value }, true));
 pvSubtitulo.addEventListener('change', () => cambiarPrevia({ subtitulo: pvSubtitulo.value.trim() }));
 pvPasar.addEventListener('change', () => cambiarPrevia({ pasarAlEmpezar: pvPasar.checked }));
+document.querySelectorAll('#pv-estilo button').forEach(b => b.addEventListener('click', () => cambiarPrevia({ estilo: b.dataset.v })));
 pvReiniciar.addEventListener('click', () => {
     if (!previa.activa || !puedeTocar()) return;
     cambiarPrevia({ reinicio: Date.now() });
-    mostrarToast('Alineaciones desde el primer jugador', 'ok');
+    mostrarToast('La previa vuelve a empezar', 'ok');
 });
 
 onSeccion('previa', (datos) => {
@@ -2307,7 +2343,8 @@ async function guardarEnRepo() {
             videoCelebracion: j.videoCelebracion || null,
             carta: j.carta || null,
             celebracion: j.celebracion || 'animacion',
-            dorsal: normalizarDorsal(j.dorsal)
+            dorsal: normalizarDorsal(j.dorsal),
+            cartaLlamas: j.cartaLlamas || null
         }));
         await guardarJugadoresEnRepo(datos => ({ ...datos, jugadores: lista }), 'Editar jugadores desde el panel');
         jugadores.forEach(j => { j.origen = 'repo'; });
@@ -2349,6 +2386,8 @@ const edCompleto = document.getElementById('ed-completo');
 const edCarta = document.getElementById('ed-carta');
 const edVideo = document.getElementById('ed-video');
 const edDorsal = document.getElementById('ed-dorsal');
+const edLlamas = document.getElementById('ed-carta-llamas');
+const edLlamasImg = document.getElementById('ed-llamas-img');
 const edCartaImg = document.getElementById('ed-carta-img');
 const edCartaVacia = document.getElementById('ed-carta-vacia');
 const edGaleria = document.getElementById('ed-galeria');
@@ -2386,6 +2425,12 @@ function pintarEditor() {
     if (document.activeElement !== edCompleto) edCompleto.value = j.nombreCompleto;
     if (document.activeElement !== edCarta) edCarta.value = j.carta || '';
     if (document.activeElement !== edVideo) edVideo.value = j.videoCelebracion || '';
+    if (document.activeElement !== edLlamas) edLlamas.value = j.cartaLlamas || '';
+    if (j.cartaLlamas) {
+        const src = cartaMini(j.cartaLlamas);
+        if (edLlamasImg.getAttribute('src') !== src) edLlamasImg.src = src;
+        edLlamasImg.style.display = '';
+    } else { edLlamasImg.removeAttribute('src'); edLlamasImg.style.display = 'none'; }
     if (document.activeElement !== edDorsal) edDorsal.value = j.dorsal === null || j.dorsal === undefined ? '' : j.dorsal;
     document.querySelectorAll('#ed-equipo button').forEach(b => b.classList.toggle('activo', b.dataset.v === j.equipo));
     document.querySelectorAll('#ed-celebracion button').forEach(b => b.classList.toggle('activo', b.dataset.v === j.celebracion));
@@ -2433,6 +2478,7 @@ function aplicarCambio(cambio) {
         edCorto.value = v.nombre;
     }
     if ('carta' in cambio) cambio.carta = normalizarCarta(cambio.carta);
+    if ('cartaLlamas' in cambio) cambio.cartaLlamas = normalizarCarta(cambio.cartaLlamas);
     Object.assign(j, cambio);
     pintarEditor();
     if (!editandoNuevo) jugadoresCambiados();
@@ -2450,6 +2496,9 @@ edDorsal.addEventListener('change', () => {
 document.querySelectorAll('#ed-equipo button').forEach(b => b.addEventListener('click', () => aplicarCambio({ equipo: b.dataset.v })));
 document.querySelectorAll('#ed-celebracion button').forEach(b => b.addEventListener('click', () => aplicarCambio({ celebracion: b.dataset.v })));
 document.getElementById('ed-quitar-carta').addEventListener('click', () => aplicarCambio({ carta: null }));
+edLlamas.addEventListener('change', () => aplicarCambio({ cartaLlamas: edLlamas.value.trim() || null }));
+document.getElementById('ed-quitar-llamas').addEventListener('click', () => aplicarCambio({ cartaLlamas: null }));
+edLlamasImg.addEventListener('error', () => { edLlamasImg.style.display = 'none'; });
 
 document.getElementById('ed-anadir').addEventListener('click', () => {
     const v = validarNombreCorto(edCorto.value);
@@ -2461,6 +2510,7 @@ document.getElementById('ed-anadir').addEventListener('click', () => {
     j.carta = normalizarCarta(edCarta.value.trim() || null);
     j.videoCelebracion = edVideo.value.trim() || null;
     j.dorsal = normalizarDorsal(edDorsal.value);
+    j.cartaLlamas = normalizarCarta(edLlamas.value.trim() || null);
     jugadores.push(j);
     editandoNuevo = false;
     edCorto.value = j.nombreCorto;
@@ -2521,10 +2571,10 @@ document.getElementById('ed-elegir-carta').addEventListener('click', async () =>
 });
 
 // --- Subidas a Cloudinary ---
-let subida = null;   // { tipo: 'image' | 'video', boton }
+let subida = null;   // { tipo: 'image' | 'video', boton, campo }
 
-function elegirArchivo(tipo, boton) {
-    subida = { tipo, boton };
+function elegirArchivo(tipo, boton, campo) {
+    subida = { tipo, boton, campo: campo || (tipo === 'image' ? 'carta' : 'videoCelebracion') };
     edArchivo.accept = tipo === 'image' ? 'image/*' : 'video/*';
     edArchivo.value = '';
     edArchivo.click();
@@ -2533,7 +2583,7 @@ function elegirArchivo(tipo, boton) {
 edArchivo.addEventListener('change', async () => {
     let archivo = edArchivo.files && edArchivo.files[0];
     if (!archivo || !subida || !editando) return;
-    const { tipo, boton } = subida;
+    const { tipo, boton, campo } = subida;
     const jugador = editando;
     const textoBoton = boton.innerHTML;
     boton.disabled = true;
@@ -2542,7 +2592,7 @@ edArchivo.addEventListener('change', async () => {
         // Las cartas se reducen aquí antes de subirlas (no hace falta subir 2 MB)
         if (tipo === 'image') { boton.textContent = 'Reduciendo…'; archivo = await reducirImagen(archivo, 900); }
         const url = await subirACloudinary(archivo, tipo, f => { boton.textContent = 'Subiendo… ' + Math.round(f * 100) + ' %'; });
-        if (editando === jugador) aplicarCambio(tipo === 'image' ? { carta: url } : { videoCelebracion: url });
+        if (editando === jugador) aplicarCambio({ [campo]: url });
         mostrarToast(tipo === 'image' ? 'Carta subida' : 'Vídeo subido', 'ok');
     } catch (e) {
         edError.textContent = 'No se ha podido subir: ' + e.message;
@@ -2554,6 +2604,7 @@ edArchivo.addEventListener('change', async () => {
 
 document.getElementById('ed-subir-carta').addEventListener('click', (e) => elegirArchivo('image', e.currentTarget));
 document.getElementById('ed-subir-video').addEventListener('click', (e) => elegirArchivo('video', e.currentTarget));
+document.getElementById('ed-subir-llamas').addEventListener('click', (e) => elegirArchivo('image', e.currentTarget, 'cartaLlamas'));
 
 // ============================================================
 //  INDICADOR DE CONEXIÓN (diagnóstico)
