@@ -506,7 +506,7 @@ body.modo-youtube #fondo-cover { visibility: hidden; }
 <button id="btn-fullscreen" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg class="ico" aria-hidden="true"><use href="#i-pantalla-completa"/></svg></button>
 
 <script type="module">
-import { iniciarSync, leerSeccion, onSeccion, onGol, onConexionCambiada, publicarAviso } from './sync.js';
+import { iniciarSync, leerSeccion, onSeccion, onGol, onConexionCambiada, publicarAviso, ahora, desfaseReloj } from './sync.js';
 import { estadoReloj, formatoTiempo, formatoDescuento } from './reloj.js';
 import { resumenMarcador, normalizarMarcador } from './partido.js';
 import { cartaGrande, normalizarCarta } from './cartas.js';
@@ -743,6 +743,8 @@ function aplicarPantalla(datos) {
 
 function aplicarPlantilla(datos) {
     const jugadores = (datos && datos.jugadores) || [];
+    jugadoresPlantilla = jugadores;
+    aplicarVolumen();
     const usaVideo = j => (j.celebracion === 'video' || j.celebracion === 'mixto') && j.videoCelebracion;
     const videos = jugadores.filter(usaVideo).map(j => j.videoCelebracion);
     if (datos && datos.videoDefault) videos.push(datos.videoDefault);
@@ -775,6 +777,29 @@ function renderizarGoleadores(contenedor, lista, lado) {
 //  VÍDEO
 // ============================================================
 let fadeTimeout = null;
+
+// ---------- Volumen: el general × el del jugador (0 = silencio) ----------
+let cfgCelebraciones = { volumen: 100, silencio: false };
+let jugadoresPlantilla = [];
+let nombreVideo = null;          // de quién es el vídeo que suena
+function volumenActual() {
+    if (cfgCelebraciones.silencio) return 0;
+    const general = limitarVol(cfgCelebraciones.volumen);
+    const j = nombreVideo && jugadoresPlantilla.find(x => x.nombreCorto === nombreVideo);
+    const propio = j && j.volumen !== undefined && j.volumen !== null ? limitarVol(j.volumen) : 100;
+    return general * propio / 10000;
+}
+function limitarVol(v) { const n = Number(v); return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 100; }
+// Se aplica también en mitad de un vídeo
+function aplicarVolumen() {
+    const v = volumenActual();
+    videoEl.volume = v;
+    videoEl.muted = v === 0;
+}
+function aplicarCelebraciones(datos) {
+    cfgCelebraciones = { volumen: 100, silencio: false, ...(datos || {}) };
+    aplicarVolumen();
+}
 
 // alFallar: si el vídeo no se puede reproducir. alAcabar: sustituye al fundido normal del final.
 function reproducirVideo(url, alFallar, alAcabar) {
@@ -824,12 +849,14 @@ function detenerVideo() {
 function manejarGolEvento(ev) {
     if (!ev || !ev.ts || ev.ts <= ultimoEventoTs) return;
     ultimoEventoTs = ev.ts;
-    if (Date.now() - ev.ts > EDAD_MAXIMA_GOL) return;
+    if (ahora() - ev.ts > EDAD_MAXIMA_GOL) return;
     // Una explosión entre estilos nunca se ve a la vez que una celebración:
     // si llega un gol en medio, se termina ya (con el cambio de estilo hecho)
     if (fx.activa) fx.cortar();
     if (ev.cortar) { detenerTodo(); return; }
     detenerTodo();
+    nombreVideo = ev.nombre || null;
+    aplicarVolumen();
     if (ev.enPropia) { animarGol(ev); return; }
     // Eventos antiguos (sin campo celebracion): si hay vídeo, vídeo
     const modo = ev.celebracion || (ev.video ? 'video' : 'animacion');
@@ -1434,6 +1461,7 @@ function aplicarEstiloConfig(datos) {
 }
 
 window.overlayPruebas = {
+    get desfase() { return desfaseReloj(); },
     fx, marcadorLlamas, celebrando, registroEstilo,
     get estiloMarcador() { return estiloMarcador; },
     get area() { return areaLogica; }
@@ -1480,6 +1508,8 @@ onSeccion('previa', aplicarPrevia);
 onSeccion('crono', aplicarComandoCrono);
 aplicarEstiloConfig(leerSeccion('estiloMarcador'));
 onSeccion('estiloMarcador', aplicarEstiloConfig);
+aplicarCelebraciones(leerSeccion('celebraciones'));
+onSeccion('celebraciones', aplicarCelebraciones);
 onGol(manejarGolEvento);
 
 iniciarSync({ rol: 'overlay' });

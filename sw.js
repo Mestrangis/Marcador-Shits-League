@@ -6,7 +6,7 @@
 //  - HTML, JS, jugadores.json: primero la red, pero si en 3 s no contesta
 //    se usa la copia en caché (y la red sigue actualizándola por detrás).
 // ============================================================
-const VERSION = 'marcador-v9';
+const VERSION = 'marcador-v11';
 const CACHE_ASSETS = VERSION + '-assets';
 const CACHE_PAGINAS = VERSION + '-paginas';
 const ESPERA_RED = 3000;

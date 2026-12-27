@@ -75,6 +75,8 @@ body {
 #statusbar .diag-ping.ok { color: var(--green); }
 #statusbar .diag-ping.medio { color: var(--yellow); }
 #statusbar .diag-ping.malo { color: var(--orange); }
+#statusbar .diag-reloj { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9em; white-space: nowrap; }
+#statusbar .diag-reloj.malo { color: var(--yellow); }
 .aviso-barra {
     display: none; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
     padding: 7px 14px; flex-shrink: 0;
@@ -83,6 +85,7 @@ body {
 }
 .aviso-barra.visible { display: flex; }
 .aviso-barra.error { background: #3d0710; color: #ff8a9b; border-bottom-color: rgba(255,23,68,.6); }
+.aviso-barra.error.reloj { background: #3a3000; color: #ffd84d; border-bottom-color: rgba(255,214,0,.5); }
 .aviso-barra button {
     padding: 6px 12px; font-size: 12px;
     background: var(--surface2); color: var(--white); border: 1px solid var(--border);
@@ -726,6 +729,13 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .editor .modal-footer button { flex: 1; min-height: 52px; padding: 8px 12px; font-size: 14px; }
 #ed-probar { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
 #ed-probar:disabled { opacity: .4; }
+.ed-volumen { margin-top: 12px; }
+.ed-volumen-fila { display: flex; align-items: center; gap: 10px; }
+.ed-volumen-fila input[type=range] { flex: 1; }
+#ed-probar-vol { flex: none; background: var(--green-dim); color: var(--green); border: 1px solid var(--green); border-radius: 8px; padding: 8px 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+#ed-probar-vol:disabled { opacity: .4; }
+.cel-silencio { margin-top: 10px; }
+.cel-silencio.activo { background: var(--red); color: #fff; border-color: var(--red); }
 #ed-anadir { background: var(--green); color: #000; }
 #ed-quitar { background: transparent; color: var(--red); border: 1px solid rgba(255,23,68,.4); }
 #ed-cerrar { background: var(--surface2); color: var(--white); border: 1px solid var(--border); }
@@ -819,6 +829,7 @@ function icono(nombre) {
         <span id="diag-ably" class="diag" title="Conexión de este panel con Ably"><span class="punto"></span><span class="t">Ably</span></span>
         <span id="diag-overlay" class="diag" title="¿Hay un overlay conectado?"><span class="punto"></span><span class="t">Overlay</span></span>
         <span id="diag-ping" class="diag-ping" title="Ida y vuelta de un mensaje hasta el overlay (cada 10 s)">— ms</span>
+        <span id="diag-reloj" class="diag-reloj" title="Diferencia entre la hora de este aparato y la del servidor (el marcador usa la del servidor)"></span>
     </div>
     <div>
         <span id="monitor-marcador" class="status-marcador">0 - 0</span>
@@ -931,6 +942,10 @@ function icono(nombre) {
             <p class="nota">Nunca cambia durante una celebraci&oacute;n de gol.</p>
         </div>
         <p class="nota">La celebraci&oacute;n de gol sale en el estilo que tenga el marcador en ese momento.</p>
+        <div class="pv-subtitulo-seccion">Celebraciones</div>
+        <div id="cel-sl"></div>
+        <p class="nota">Se multiplica por el volumen de cada jugador (en su ficha). Se aplica tambi&eacute;n al v&iacute;deo que est&eacute; sonando.</p>
+        <button class="btn-sec cel-silencio" id="cel-silencio"></button>
     </div>
 
     <div class="card" id="card-youtube">
@@ -1107,6 +1122,13 @@ function icono(nombre) {
                     <div class="fila-botones">
                         <button id="ed-subir-video"><svg class="ico" aria-hidden="true"><use href="#i-subir"/></svg> Subir v&iacute;deo</button>
                     </div>
+                    <div class="ed-volumen">
+                        <label class="pv-cab" for="ed-volumen"><span>Volumen del v&iacute;deo</span><span class="slider-val" id="ed-volumen-val">100 %</span></label>
+                        <div class="ed-volumen-fila">
+                            <input type="range" id="ed-volumen" min="0" max="100" step="5" value="100">
+                            <button id="ed-probar-vol"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg> Probar</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="campo">
                     <span class="campo-titulo">Celebraci&oacute;n</span>
@@ -1152,7 +1174,7 @@ function icono(nombre) {
 <button id="aviso-sonido"><svg class="ico" aria-hidden="true"><use href="#i-altavoz"/></svg> Toca para activar el sonido</button>
 
 <script type="module">
-import { iniciarSync, leerSeccion, onSeccion, publicar, estaSincronizado, formaDeSincronizar, onSincronizado, sincronizarSinConexion, onConexionCambiada, publicarGol, publicarSonido, onSonido, onAviso, onPresencia, enviarPing, onLatencia } from './sync.js';
+import { iniciarSync, leerSeccion, onSeccion, publicar, estaSincronizado, formaDeSincronizar, onSincronizado, sincronizarSinConexion, onConexionCambiada, publicarGol, publicarSonido, onSonido, onAviso, onPresencia, enviarPing, onLatencia, ahora, onDesfase } from './sync.js';
 import { nuevoId as nuevoIdGol, marcadorVacio, normalizarMarcador, resumenMarcador } from './partido.js';
 import { normalizarCarta, cartaMini, cartaGrande } from './cartas.js';
 import { segundosBrutos, estadoReloj, momentoFinParte, formatoTiempo, formatoDescuento } from './reloj.js';
@@ -1383,8 +1405,15 @@ function normalizarJugador(j, origen) {
         celebracion: CELEBRACIONES.includes(j.celebracion) ? j.celebracion : 'animacion',
         dorsal: normalizarDorsal(j.dorsal),
         cartaLlamas: normalizarCarta(j.cartaLlamas),
+        volumen: normalizarVolumen(j.volumen),
         origen: j.origen || origen || 'nuevo'
     };
+}
+
+// Volumen del vídeo de celebración: entero 0-100 (100 si no tiene)
+function normalizarVolumen(v) {
+    const n = Math.round(Number(v));
+    return v === null || v === undefined || v === '' || !Number.isFinite(n) ? 100 : Math.min(100, Math.max(0, n));
 }
 
 // Un número entero (0-999) o null si no tiene
@@ -1400,8 +1429,10 @@ function serializarRepo(lista) {
     return JSON.stringify(lista.map(j => {
         const fila = [j.nombreCorto, j.nombreCompleto, j.videoCelebracion || null, j.carta || null, j.celebracion || 'animacion'];
         const dorsal = j.dorsal === undefined ? null : j.dorsal;
-        if (dorsal !== null || j.cartaLlamas) fila.push(dorsal);
-        if (j.cartaLlamas) fila.push(j.cartaLlamas);
+        const vol = normalizarVolumen(j.volumen);
+        if (dorsal !== null || j.cartaLlamas || vol !== 100) fila.push(dorsal);
+        if (j.cartaLlamas || vol !== 100) fila.push(j.cartaLlamas || null);
+        if (vol !== 100) fila.push(vol);
         return fila;
     }));
 }
@@ -1587,12 +1618,12 @@ function actualizarBotonCrono() {
 function programarBocinaFin() {
     if (timerBocinaFin) { clearTimeout(timerBocinaFin); timerBocinaFin = null; }
     const momento = momentoFinParte(comandoCrono);
-    if (!momento || momento <= Date.now()) return;
+    if (!momento || momento <= ahora()) return;
     timerBocinaFin = setTimeout(() => {
         timerBocinaFin = null;
         // Si el dispositivo estaba dormido y el aviso llega tarde, no suena
-        if (Date.now() - momento < 3000) reproducirSonido('bocina');
-    }, momento - Date.now());
+        if (ahora() - momento < 3000) reproducirSonido('bocina');
+    }, momento - ahora());
 }
 
 function iniciarDisplayLocal() {
@@ -1607,7 +1638,7 @@ function iniciarDisplayLocal() {
 function enviarComando(accion, segundosEnPausa, configOverride) {
     if (!puedeTocar()) return;
     const config = configOverride || configActual();
-    comandoCrono = { accion, tsReferencia: Date.now(), segundosEnPausa, config };
+    comandoCrono = { accion, tsReferencia: ahora(), segundosEnPausa, config };
     iniciarDisplayLocal();
     publicar('crono', comandoCrono);
     if (accion === 'arrancar') alEmpezarPartido();
@@ -1719,7 +1750,7 @@ function agregarGol(esLocal, jugador) {
     const enPropia = (esLocal && jugador.equipo === 'VISITANTE') || (!esLocal && jugador.equipo === 'LOCAL');
     const nombreMostrar = jugador.nombreCorto + (enPropia ? ' (PP)' : '');
     const minuto = obtenerMinutoGol();
-    const gol = { id: nuevoIdGol(), lado: esLocal ? 'LOCAL' : 'VISITANTE', nombre: nombreMostrar, minuto, ts: Date.now() };
+    const gol = { id: nuevoIdGol(), lado: esLocal ? 'LOCAL' : 'VISITANTE', nombre: nombreMostrar, minuto, ts: ahora() };
     marcador = { ...marcador, goles: [...marcador.goles, gol] };
     marcadorCambiado();
     publicarGol(crearEventoGol(jugador, esLocal, enPropia, minuto));
@@ -1729,7 +1760,7 @@ function agregarGol(esLocal, jugador) {
 // Datos que necesita el overlay para celebrar el gol (él decide cómo, según `celebracion`)
 function crearEventoGol(jugador, esLocal, enPropia, minuto, prueba) {
     return {
-        ts: Date.now(),
+        ts: ahora(),
         nombre: jugador.nombreCorto,
         minuto,
         lado: esLocal ? 'LOCAL' : 'VISITANTE',
@@ -1873,7 +1904,7 @@ document.getElementById('btn-cancelar-selector').addEventListener('click', () =>
 // ============================================================
 document.getElementById('btn-cortar').addEventListener('click', () => {
     if (!puedeTocar()) return;
-    publicarGol({ ts: Date.now(), cortar: true });
+    publicarGol({ ts: ahora(), cortar: true });
 });
 
 // ============================================================
@@ -2434,7 +2465,8 @@ async function guardarEnRepo() {
             carta: j.carta || null,
             celebracion: j.celebracion || 'animacion',
             dorsal: normalizarDorsal(j.dorsal),
-            cartaLlamas: j.cartaLlamas || null
+            cartaLlamas: j.cartaLlamas || null,
+            volumen: normalizarVolumen(j.volumen)
         }));
         await guardarJugadoresEnRepo(datos => ({ ...datos, jugadores: lista }), 'Editar jugadores desde el panel');
         jugadores.forEach(j => { j.origen = 'repo'; });
@@ -2515,6 +2547,10 @@ function pintarEditor() {
     if (document.activeElement !== edCompleto) edCompleto.value = j.nombreCompleto;
     if (document.activeElement !== edCarta) edCarta.value = j.carta || '';
     if (document.activeElement !== edVideo) edVideo.value = j.videoCelebracion || '';
+    const edVol = document.getElementById('ed-volumen');
+    if (edVol.dataset.arrastrando !== '1') edVol.value = normalizarVolumen(j.volumen);
+    document.getElementById('ed-volumen-val').textContent = normalizarVolumen(j.volumen) + ' %';
+    document.getElementById('ed-probar-vol').disabled = editandoNuevo;
     if (document.activeElement !== edLlamas) edLlamas.value = j.cartaLlamas || '';
     if (j.cartaLlamas) {
         const src = cartaMini(j.cartaLlamas);
@@ -2622,12 +2658,84 @@ document.getElementById('ed-quitar').addEventListener('click', () => {
 document.getElementById('ed-cerrar').addEventListener('click', cerrarEditor);
 
 // Lanza su celebración en el overlay sin sumar ningún gol
-document.getElementById('ed-probar').addEventListener('click', () => {
+function probarCelebracion() {
     const j = editando;
-    if (!puedeTocar()) return;
+    if (!j || editandoNuevo || !puedeTocar()) return;
     publicarGol(crearEventoGol(j, j.equipo !== 'VISITANTE', false, obtenerMinutoGol(), true));
     mostrarToast('Celebración de ' + j.nombreCorto + ' enviada al overlay', 'ok');
+}
+document.getElementById('ed-probar').addEventListener('click', probarCelebracion);
+document.getElementById('ed-probar-vol').addEventListener('click', probarCelebracion);
+
+// Volumen del vídeo del jugador: se envía mientras se arrastra (como mucho 8 veces por segundo)
+const edVolumen = document.getElementById('ed-volumen');
+let ultimoEnvioVolumen = 0, temporizadorVolumen = null;
+function enviarVolumenJugador() {
+    clearTimeout(temporizadorVolumen); temporizadorVolumen = null;
+    ultimoEnvioVolumen = performance.now();
+    aplicarCambio({ volumen: normalizarVolumen(edVolumen.value) });
+}
+edVolumen.addEventListener('pointerdown', () => { edVolumen.dataset.arrastrando = '1'; });
+edVolumen.addEventListener('input', () => {
+    edVolumen.dataset.arrastrando = '1';
+    document.getElementById('ed-volumen-val').textContent = edVolumen.value + ' %';
+    if (editandoNuevo) { if (editando) editando.volumen = normalizarVolumen(edVolumen.value); return; }
+    if (temporizadorVolumen) return;
+    const espera = INTERVALO_PANTALLA - (performance.now() - ultimoEnvioVolumen);
+    if (espera <= 0) enviarVolumenJugador(); else temporizadorVolumen = setTimeout(enviarVolumenJugador, espera);
 });
+edVolumen.addEventListener('change', () => { edVolumen.dataset.arrastrando = ''; enviarVolumenJugador(); });
+
+// --- Volumen general de las celebraciones (sección «celebraciones» de Ably) ---
+const CEL_DEF = { volumen: 100, silencio: false };
+let celebracionesCfg = { ...CEL_DEF, ...(leerSeccion('celebraciones') || {}) };
+let ultimoEnvioCel = 0, temporizadorCel = null;
+function enviarCelebraciones() {
+    clearTimeout(temporizadorCel); temporizadorCel = null;
+    ultimoEnvioCel = performance.now();
+    publicar('celebraciones', { ...celebracionesCfg });
+}
+function cambiarCelebraciones(cambio, limitado) {
+    if (!puedeTocar()) { pintarCelebraciones(); return false; }
+    Object.assign(celebracionesCfg, cambio);
+    pintarCelebraciones();
+    if (!limitado) enviarCelebraciones();
+    else if (!temporizadorCel) {
+        const espera = INTERVALO_PANTALLA - (performance.now() - ultimoEnvioCel);
+        if (espera <= 0) enviarCelebraciones(); else temporizadorCel = setTimeout(enviarCelebraciones, espera);
+    }
+    return true;
+}
+const celSlider = (() => {
+    const fila = document.createElement('div');
+    fila.className = 'pv-slider';
+    fila.innerHTML = '<label class="pv-cab" for="cel-volumen"><span>Volumen de las celebraciones</span><span class="slider-val" id="cel-volumen-val"></span></label><input type="range" id="cel-volumen" min="0" max="100" step="5">';
+    document.getElementById('cel-sl').appendChild(fila);
+    return fila.querySelector('input');
+})();
+let arrastrandoCel = false;
+celSlider.addEventListener('pointerdown', () => { arrastrandoCel = true; });
+['pointerup', 'pointercancel'].forEach(ev => celSlider.addEventListener(ev, () => { arrastrandoCel = false; }));
+celSlider.addEventListener('input', () => {
+    document.getElementById('cel-volumen-val').textContent = celSlider.value + ' %';
+    if (!cambiarCelebraciones({ volumen: Number(celSlider.value) }, true)) arrastrandoCel = false;
+});
+celSlider.addEventListener('change', () => { arrastrandoCel = false; cambiarCelebraciones({ volumen: Number(celSlider.value) }); });
+const celSilencio = document.getElementById('cel-silencio');
+celSilencio.addEventListener('click', () => cambiarCelebraciones({ silencio: !celebracionesCfg.silencio }));
+function pintarCelebraciones() {
+    if (!arrastrandoCel) celSlider.value = celebracionesCfg.volumen;
+    document.getElementById('cel-volumen-val').textContent = (arrastrandoCel ? celSlider.value : celebracionesCfg.volumen) + ' %' + (celebracionesCfg.silencio ? ' (silenciadas)' : '');
+    celSilencio.innerHTML = celebracionesCfg.silencio ? 'Volver a activar el sonido' : 'Silenciar todas las celebraciones';
+    celSilencio.classList.toggle('activo', !!celebracionesCfg.silencio);
+}
+onSeccion('celebraciones', (datos) => {
+    const v = arrastrandoCel ? celebracionesCfg.volumen : undefined;
+    celebracionesCfg = { ...CEL_DEF, ...(datos || {}) };
+    if (v !== undefined) celebracionesCfg.volumen = v;
+    pintarCelebraciones();
+});
+pintarCelebraciones();
 
 // --- Elegir carta de assets/cartas (API de GitHub) ---
 document.getElementById('ed-elegir-carta').addEventListener('click', async () => {
@@ -2710,6 +2818,7 @@ const avisoConexion = document.getElementById('aviso-conexion');
 const TEXTO_ABLY = { connected: 'Ably', connecting: 'Conectando', disconnected: 'Sin conexión', suspended: 'Sin conexión', closed: 'Cerrado', failed: 'Error Ably' };
 
 let estadoAbly = null;
+let desfaseMedido = null;   // diferencia de hora con el servidor (ms)
 let overlayPresente = false;
 let latencia = null;
 let ultimoPong = 0;
@@ -2757,9 +2866,25 @@ function actualizarAvisoConexion() {
                 : 'No hay ningún overlay conectado.';
         }
     }
+    if (!texto && desfaseMedido !== null && Math.abs(desfaseMedido) > 2000) {
+        const s = Math.abs(desfaseMedido / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+        texto = `La hora de este aparato va ${s} s ${desfaseMedido > 0 ? 'atrasada' : 'adelantada'}. El marcador no se ve afectado (usa la hora del servidor), pero conviene ponerla en automático.`;
+    }
     if (avisoConexion.textContent !== texto) avisoConexion.textContent = texto;
     avisoConexion.classList.toggle('visible', !!texto);
+    avisoConexion.classList.toggle('reloj', !!texto && texto.startsWith('La hora'));
 }
+
+// Diferencia de hora con el servidor de Ably. El marcador ya la corrige; si
+// es grande, se avisa de que la hora de este aparato está mal.
+onDesfase((ms) => {
+    desfaseMedido = ms;
+    const el = document.getElementById('diag-reloj');
+    const s = ms / 1000;
+    el.textContent = 'reloj ' + (s >= 0 ? '+' : '−') + Math.abs(s).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
+    el.classList.toggle('malo', Math.abs(ms) > 2000);
+    actualizarAvisoConexion();
+});
 
 setInterval(() => { if (!document.hidden) enviarPing(); }, 10000);
 setInterval(() => { if (!document.hidden) { pintarPing(); actualizarAvisoConexion(); } }, 2000);

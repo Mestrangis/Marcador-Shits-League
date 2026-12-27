@@ -31,7 +31,7 @@ const STORAGE_KEY = 'marcador-estado-v2';
 const STORAGE_KEY_V1 = 'marcador-estado';
 const ESPERA_RESPUESTA = 4000;   // sin respuesta en este tiempo → copia local
 
-export const SECCIONES = ['marcador', 'plantilla', 'pantalla', 'youtube', 'crono', 'previa', 'estiloMarcador'];
+export const SECCIONES = ['marcador', 'plantilla', 'pantalla', 'youtube', 'crono', 'previa', 'estiloMarcador', 'celebraciones'];
 export const CLIENTE_ID = 'c' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 9);
 
 const FUSIONES = { marcador: fusionarMarcador };
@@ -51,7 +51,7 @@ const maxRev = {};       // nombre → revisión más alta vista
 // (aunque su revisión sea menor) y nunca se reenvían a los demás.
 const provisionales = new Set();
 
-const cb = { seccion: {}, sincronizado: [], conexion: [], gol: [], sonido: [], aviso: [], presencia: [], latencia: [] };
+const cb = { seccion: {}, sincronizado: [], conexion: [], gol: [], sonido: [], aviso: [], presencia: [], latencia: [], desfase: [] };
 const avisar = (lista, ...args) => lista.forEach(f => { try { f(...args); } catch (e) { console.error(e); } });
 
 // ------------------------------------------------------------
@@ -167,7 +167,48 @@ function pedirEstado() {
 }
 
 let esperandoRespuesta = false;
+// ------------------------------------------------------------
+//  Reloj común: la hora del servidor de Ably
+//  Cada aparato tiene su propia hora (puede ir segundos adelantada o
+//  atrasada). Todo lo que se compara entre aparatos (cronómetro, goles,
+//  sonidos, avisos) usa ahora(), que es la hora de este aparato corregida
+//  con la diferencia medida con el servidor de Ably.
+// ------------------------------------------------------------
+let desfase = null;            // ms que hay que sumar a Date.now() (null = sin medir)
+let midiendoHora = false;
+const MEDIR_HORA_CADA = 5 * 60 * 1000;
+
+// Hora común en ms. Sin medida todavía, la del aparato.
+export function ahora() { return Date.now() + (desfase || 0); }
+// Diferencia medida (ms, servidor − aparato) o null
+export function desfaseReloj() { return desfase; }
+export function onDesfase(f) { cb.desfase.push(f); if (desfase !== null) f(desfase); }
+
+async function medirHora() {
+    if (!ably || midiendoHora || ably.connection.state !== 'connected') return;
+    midiendoHora = true;
+    try {
+        let mejor = null;
+        // 3 muestras; vale la de menor ida y vuelta (la menos afectada por la red)
+        for (let i = 0; i < 3; i++) {
+            const t0 = Date.now(), p0 = performance.now();
+            const servidor = await Promise.race([ably.time(), new Promise((_, no) => setTimeout(no, 5000, new Error('sin respuesta')))]);
+            const rtt = performance.now() - p0;
+            const d = (Number(servidor) + rtt / 2) - (t0 + rtt);
+            if (!mejor || rtt < mejor.rtt) mejor = { rtt, d };
+        }
+        desfase = Math.round(mejor.d);
+        avisar(cb.desfase, desfase);
+    } catch (e) {
+        console.warn('sync.js: no se pudo medir la hora del servidor', e);
+    } finally {
+        midiendoHora = false;
+    }
+}
+setInterval(medirHora, MEDIR_HORA_CADA);
+
 async function alConectar() {
+    medirHora();
     pedirEstado();
     if (sincronizado || esperandoRespuesta) return;
     esperandoRespuesta = true;
@@ -308,10 +349,10 @@ export function onConexionCambiada(f) {
 export function publicarGol(evento) { if (canal && sincronizado) canal.publish('gol', evento).catch(() => {}); }
 export function onGol(f) { cb.gol.push(f); }
 
-export function publicarSonido(nombre) { if (canal) canal.publish('sonido', { nombre, ts: Date.now() }).catch(() => {}); }
+export function publicarSonido(nombre) { if (canal) canal.publish('sonido', { nombre, ts: ahora() }).catch(() => {}); }
 export function onSonido(f) { cb.sonido.push(f); }
 
-export function publicarAviso(aviso) { if (canal) canal.publish('aviso', { ...aviso, ts: Date.now() }).catch(() => {}); }
+export function publicarAviso(aviso) { if (canal) canal.publish('aviso', { ...aviso, ts: ahora() }).catch(() => {}); }
 export function onAviso(f) { cb.aviso.push(f); }
 
 export function onPresencia(f) { cb.presencia.push(f); f(presenciaCache); }

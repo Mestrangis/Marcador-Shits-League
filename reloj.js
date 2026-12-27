@@ -10,12 +10,15 @@
 //    - Descendente: pueden ser negativos (lo que baja de 0 es descuento).
 // ============================================================
 
+import { ahora } from './sync.js';
+
 // Segundos brutos (sin limitar) en este instante.
+// tsReferencia está en la hora común (la del servidor de Ably), no en la del aparato.
 export function segundosBrutos(cmd) {
     if (!cmd) return 0;
     let s = cmd.segundosEnPausa || 0;
     if (cmd.accion === 'arrancar' && cmd.config) {
-        const transcurrido = (Date.now() - cmd.tsReferencia) / 1000;
+        const transcurrido = (ahora() - cmd.tsReferencia) / 1000;
         s = cmd.config.esAscendente ? s + transcurrido : s - transcurrido;
     }
     return s;
