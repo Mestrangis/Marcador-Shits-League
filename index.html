@@ -631,7 +631,10 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
 #card-previa .campo { margin-bottom: 12px; }
 #card-previa .btn-sec { width: 100%; margin: 10px 0 4px; }
 #card-previa .segmentos { margin-bottom: 4px; }
-#pv-estilo-nota { margin: 0 0 14px; }
+#card-previa .nota, #card-marcador-estilo .nota { margin: 4px 0 12px; }
+.pv-subtitulo-seccion { margin: 18px 0 2px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.pv-calculo { margin: 12px 0 4px; padding: 10px 12px; border-radius: 8px; background: var(--surface2); font-size: 13px; font-weight: 700; color: var(--white); line-height: 1.4; }
+#card-marcador-estilo .segmentos { margin-bottom: 4px; }
 .ed-dorsal { max-width: 120px; }
 .ed-llamas { display: flex; gap: 10px; align-items: flex-start; }
 .ed-llamas .campo-texto { flex: 1; min-width: 0; }
@@ -885,11 +888,22 @@ function icono(nombre) {
         <div class="card-title">Previa</div>
         <div class="campo"><span class="campo-titulo">Estilo</span>
             <div class="segmentos" id="pv-estilo">
+                <button data-v="verde">Verde</button>
+                <button data-v="llamas">En llamas</button>
                 <button data-v="alternando">Alternando</button>
-                <button data-v="verde">Solo verde</button>
-                <button data-v="llamas">Solo en llamas</button>
             </div></div>
-        <p class="nota" id="pv-estilo-nota"></p>
+        <div id="pv-alternar-bloque">
+            <div class="campo"><span class="campo-titulo">C&oacute;mo alternar</span>
+                <div class="segmentos" id="pv-alternar">
+                    <button data-v="veces">Veces en cada tramo de logo</button>
+                    <button data-v="minutos">Cada X minutos</button>
+                </div></div>
+            <div id="pv-sl-veces"></div>
+            <p class="nota" id="pv-veces-nota"></p>
+            <div id="pv-sl-minutos"></div>
+            <p class="nota" id="pv-minutos-nota">Si el cambio toca durante las alineaciones, espera a que vuelva el logo.</p>
+        </div>
+        <div id="pv-sl-logo"></div>
         <label class="campo"><span class="campo-titulo">Subt&iacute;tulo</span>
             <input class="campo-texto" id="pv-subtitulo" maxlength="60" placeholder="El partido empieza en breve" autocomplete="off" spellcheck="false"></label>
         <label class="interruptor">
@@ -898,8 +912,25 @@ function icono(nombre) {
             <span class="pista"></span>
         </label>
         <p class="nota">Al darle a Reanudar por primera vez en el partido, el overlay pasa solo de la previa al marcador.</p>
+        <div class="pv-subtitulo-seccion">Alineaciones</div>
+        <div id="pv-sl-ali"></div>
+        <p class="pv-calculo" id="pv-calculo"></p>
         <button class="btn-sec" id="pv-reiniciar"><svg class="ico" aria-hidden="true"><use href="#i-deshacer"/></svg> Volver a empezar la previa</button>
-        <div id="pv-sliders"></div>
+    </div>
+
+    <div class="card" id="card-marcador-estilo">
+        <div class="card-title">Marcador</div>
+        <div class="campo"><span class="campo-titulo">Estilo</span>
+            <div class="segmentos" id="me-estilo">
+                <button data-v="verde">Verde</button>
+                <button data-v="llamas">En llamas</button>
+                <button data-v="alternando">Alternando</button>
+            </div></div>
+        <div id="me-alternar-bloque">
+            <div id="me-sl"></div>
+            <p class="nota">Nunca cambia durante una celebraci&oacute;n de gol.</p>
+        </div>
+        <p class="nota">La celebraci&oacute;n de gol sale en el estilo que tenga el marcador en ese momento.</p>
     </div>
 
     <div class="card" id="card-youtube">
@@ -1705,6 +1736,7 @@ function crearEventoGol(jugador, esLocal, enPropia, minuto, prueba) {
         enPropia: !!enPropia,
         video: jugador.videoCelebracion || null,
         carta: normalizarCarta(jugador.carta),
+        cartaLlamas: normalizarCarta(jugador.cartaLlamas),
         celebracion: celebracionEfectiva(jugador),
         videoDefault: videoCelebracionDefault || null,
         prueba: !!prueba
@@ -1853,19 +1885,21 @@ document.getElementById('btn-cortar').addEventListener('click', () => {
 //  8 veces por segundo y siempre el valor final al soltar.
 // ============================================================
 const PREVIA_DEF = {
-    activa: false, estilo: 'alternando', subtitulo: 'El partido empieza en breve', pasarAlEmpezar: true, yaEmpezo: false, reinicio: 0,
-    logo: 60, transiciones: 3, destacado: 3, entrada: 0.65, vuelo: 250, completas: 10, giro: 10
+    activa: false, estilo: 'alternando', alternar: 'veces', veces: 3, minutos: 2,
+    subtitulo: 'El partido empieza en breve', pasarAlEmpezar: true, yaEmpezo: false, reinicio: 0,
+    logo: 60, destacado: 3, entrada: 0.65, vuelo: 250, completas: 10
 };
-const PREVIA_ESTILOS = ['alternando', 'verde', 'llamas'];
+const PREVIA_ESTILOS = ['verde', 'llamas', 'alternando'];
 const seg = v => Number(v).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' s';
 const PREVIA_SLIDERS = [
-    { clave: 'logo', texto: 'Tiempo del logo en cada vuelta', min: 10, max: 180, paso: 1, fmt: seg },
-    { clave: 'transiciones', texto: 'Transiciones verde/llamas durante el logo', min: 0, max: 6, paso: 1, fmt: v => String(v) },
-    { clave: 'destacado', texto: 'Jugador destacado en pantalla', min: 1, max: 8, paso: 0.5, fmt: seg },
-    { clave: 'entrada', texto: 'Entrada del jugador', min: 0.2, max: 1.5, paso: 0.05, fmt: seg },
-    { clave: 'vuelo', texto: 'Vuelo de la carta a su hueco', min: 0, max: 1000, paso: 10, fmt: v => v + ' ms' },
-    { clave: 'completas', texto: 'Alineaciones completas antes de volver al logo', min: 3, max: 30, paso: 1, fmt: seg },
-    { clave: 'giro', texto: 'Cada cuánto gira el logo', min: 4, max: 30, paso: 1, fmt: seg }
+    { clave: 'veces', cont: 'pv-sl-veces', texto: 'Veces en cada tramo de logo', min: 1, max: 5, paso: 1, fmt: v => String(v) },
+    { clave: 'minutos', cont: 'pv-sl-minutos', texto: 'Cambiar cada', min: 1, max: 20, paso: 1, fmt: v => v + ' min' },
+    { clave: 'logo', cont: 'pv-sl-logo', texto: 'Duración del logo', min: 10, max: 180, paso: 1, fmt: seg },
+    { clave: 'destacado', cont: 'pv-sl-ali', texto: 'Jugador destacado', min: 1, max: 8, paso: 0.5, fmt: seg },
+    { clave: 'entrada', cont: 'pv-sl-ali', texto: 'Entrada del jugador', min: 0.2, max: 1.5, paso: 0.05, fmt: seg },
+    { clave: 'vuelo', cont: 'pv-sl-ali', texto: 'Salto al hueco', min: 0, max: 1000, paso: 10, fmt: v => v + ' ms' },
+    { clave: 'completas', cont: 'pv-sl-ali', texto: 'Pausa con la alineación completa', min: 3, max: 30, paso: 1, fmt: seg },
+    { clave: 'cada', cont: 'me-sl', seccion: 'estiloMarcador', texto: 'Cambiar de estilo cada', min: 1, max: 20, paso: 1, fmt: v => v + ' min' }
 ];
 let previa = { ...PREVIA_DEF, ...(leerSeccion('previa') || {}) };
 let youtubeListo = false;   // la parte de YouTube se inicia más abajo
@@ -1896,9 +1930,52 @@ function cambiarPrevia(cambio, limitado) {
     return true;
 }
 
+// --- Estilo del marcador (su propia sección de Ably) ---
+const ESTILO_MARCADOR_DEF = { estilo: 'verde', cada: 5 };
+let estiloM = { ...ESTILO_MARCADOR_DEF, ...(leerSeccion('estiloMarcador') || {}) };
+let ultimoEnvioEstilo = 0, temporizadorEstilo = null;
+function enviarEstiloMarcador() {
+    clearTimeout(temporizadorEstilo); temporizadorEstilo = null;
+    ultimoEnvioEstilo = performance.now();
+    publicar('estiloMarcador', { ...estiloM });
+}
+function cambiarEstiloMarcadorPanel(cambio, limitado) {
+    if (!estaSincronizado()) { pintarPrevia(); return false; }
+    Object.assign(estiloM, cambio);
+    pintarPrevia();
+    if (!limitado) enviarEstiloMarcador();
+    else if (!temporizadorEstilo) {
+        const espera = INTERVALO_PANTALLA - (performance.now() - ultimoEnvioEstilo);
+        if (espera <= 0) enviarEstiloMarcador(); else temporizadorEstilo = setTimeout(enviarEstiloMarcador, espera);
+    }
+    return true;
+}
+onSeccion('estiloMarcador', (datos) => {
+    const nuevo = { ...ESTILO_MARCADOR_DEF, ...(datos || {}) };
+    if (arrastrandoPrevia.has('cada')) nuevo.cada = estiloM.cada;
+    estiloM = nuevo;
+    pintarPrevia();
+});
+
+// Duración aproximada de las alineaciones y de la vuelta completa
+function pintarCalculoPrevia() {
+    const el = document.getElementById('pv-calculo');
+    if (!el) return;
+    let p;
+    try { p = previa; } catch (e) { return; }   // aún no se ha iniciado esta parte
+    const n = jugadores.filter(j => j.equipo === 'LOCAL' || j.equipo === 'VISITANTE').length;
+    const ali = n ? 1.3 + n * (p.entrada + p.destacado + p.vuelo / 1000) + p.completas : 0;
+    const vuelta = Math.round(p.logo + ali);
+    const minSeg = t => (t >= 60 ? Math.floor(t / 60) + ' min ' : '') + (t % 60) + ' s';
+    el.textContent = n
+        ? `Con ${n} jugadores: alineaciones ≈ ${Math.round(ali)} s · vuelta completa (logo + alineaciones) ≈ ${minSeg(vuelta)}`
+        : 'No hay nadie en Verde ni en Negro: solo se ve el logo.';
+}
+
 (function crearSlidersPrevia() {
-    const cont = document.getElementById('pv-sliders');
     PREVIA_SLIDERS.forEach(s => {
+        const cont = document.getElementById(s.cont);
+        const cambiar = s.seccion === 'estiloMarcador' ? cambiarEstiloMarcadorPanel : cambiarPrevia;
         const fila = document.createElement('div');
         fila.className = 'pv-slider';
         fila.innerHTML = `<label class="pv-cab" for="pv-${s.clave}"><span>${s.texto}</span><span class="slider-val" id="pv-${s.clave}-val"></span></label>
@@ -1913,11 +1990,11 @@ function cambiarPrevia(cambio, limitado) {
         slider.addEventListener('input', () => {
             const v = Number(slider.value);
             val.textContent = s.fmt(v);
-            if (!cambiarPrevia({ [s.clave]: v }, true)) arrastrandoPrevia.delete(s.clave);
+            if (!cambiar({ [s.clave]: v }, true)) arrastrandoPrevia.delete(s.clave);
         });
         slider.addEventListener('change', () => {
             arrastrandoPrevia.delete(s.clave);
-            cambiarPrevia({ [s.clave]: Number(slider.value) });
+            cambiar({ [s.clave]: Number(slider.value) });
         });
     });
 })();
@@ -1925,18 +2002,27 @@ function cambiarPrevia(cambio, limitado) {
 function pintarPrevia() {
     PREVIA_SLIDERS.forEach(s => {
         if (arrastrandoPrevia.has(s.clave)) return;
-        const v = previa[s.clave];
+        const v = (s.seccion === 'estiloMarcador' ? estiloM : previa)[s.clave];
         document.getElementById('pv-' + s.clave).value = v;
         document.getElementById('pv-' + s.clave + '-val').textContent = s.fmt(v);
     });
     if (document.activeElement !== pvSubtitulo) pvSubtitulo.value = previa.subtitulo || '';
     pvPasar.checked = previa.pasarAlEmpezar !== false;
     const estilo = PREVIA_ESTILOS.includes(previa.estilo) ? previa.estilo : 'alternando';
+    const alternar = previa.alternar === 'minutos' ? 'minutos' : 'veces';
     document.querySelectorAll('#pv-estilo button').forEach(b => b.classList.toggle('activo', b.dataset.v === estilo));
-    document.getElementById('pv-estilo-nota').textContent = estilo === 'alternando'
-        ? 'Cambia entre verde y en llamas con una explosión, solo mientras se ve el logo. Las alineaciones salen enteras en un estilo.'
-        : 'Siempre ' + (estilo === 'verde' ? 'verde' : 'en llamas') + ', sin transiciones.';
-    document.getElementById('pv-transiciones').disabled = estilo !== 'alternando';
+    document.querySelectorAll('#pv-alternar button').forEach(b => b.classList.toggle('activo', b.dataset.v === alternar));
+    document.getElementById('pv-alternar-bloque').style.display = estilo === 'alternando' ? '' : 'none';
+    ['pv-sl-veces', 'pv-veces-nota'].forEach(id => { document.getElementById(id).style.display = alternar === 'veces' ? '' : 'none'; });
+    ['pv-sl-minutos', 'pv-minutos-nota'].forEach(id => { document.getElementById(id).style.display = alternar === 'minutos' ? '' : 'none'; });
+    const veces = previa.veces || 3;
+    const cada = Math.round(previa.logo / (veces + 1));
+    document.getElementById('pv-veces-nota').textContent = `Una explosión cada ${cada} s. `
+        + (veces % 2 ? 'Con número impar, cada alineación sale en un estilo distinto.' : 'Con número par, las alineaciones salen siempre en el mismo estilo.');
+    const estiloMar = PREVIA_ESTILOS.includes(estiloM.estilo) ? estiloM.estilo : 'verde';
+    document.querySelectorAll('#me-estilo button').forEach(b => b.classList.toggle('activo', b.dataset.v === estiloMar));
+    document.getElementById('me-alternar-bloque').style.display = estiloMar === 'alternando' ? '' : 'none';
+    pintarCalculoPrevia();
     pvReiniciar.disabled = !previa.activa;
     pvReiniciar.title = previa.activa ? '' : 'La previa no se está mostrando';
     if (youtubeListo) actualizarUIYouTube();
@@ -1946,6 +2032,8 @@ pvSubtitulo.addEventListener('input', () => cambiarPrevia({ subtitulo: pvSubtitu
 pvSubtitulo.addEventListener('change', () => cambiarPrevia({ subtitulo: pvSubtitulo.value.trim() }));
 pvPasar.addEventListener('change', () => cambiarPrevia({ pasarAlEmpezar: pvPasar.checked }));
 document.querySelectorAll('#pv-estilo button').forEach(b => b.addEventListener('click', () => cambiarPrevia({ estilo: b.dataset.v })));
+document.querySelectorAll('#pv-alternar button').forEach(b => b.addEventListener('click', () => cambiarPrevia({ alternar: b.dataset.v })));
+document.querySelectorAll('#me-estilo button').forEach(b => b.addEventListener('click', () => cambiarEstiloMarcadorPanel({ estilo: b.dataset.v })));
 pvReiniciar.addEventListener('click', () => {
     if (!previa.activa || !puedeTocar()) return;
     cambiarPrevia({ reinicio: Date.now() });
@@ -2312,6 +2400,7 @@ function jugadoresActualizadosDesdeFuera() {
     if (modalGestion.classList.contains('visible')) { seleccionados.clear(); refrescarListasGestion(); }
     if (modalSelector.classList.contains('visible')) abrirSelector(selectorEsLocal);
     refrescarListaJugadores();
+    pintarCalculoPrevia();
 }
 
 // Algo ha cambiado en este panel: se refresca y se envía a todos
@@ -2319,6 +2408,7 @@ function jugadoresCambiados() {
     if (modalGestion.classList.contains('visible')) refrescarListasGestion();
     refrescarListaJugadores();
     publicarPlantilla();
+    pintarCalculoPrevia();
 }
 
 function pedirToken() {

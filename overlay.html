@@ -21,7 +21,18 @@ html, body {
     background: url('assets/images/fondo.webp') center / cover no-repeat;
 }
 
-/* --- LIENZO UI: 1920x1080, escala uniforme, centrado --- */
+@font-face {
+    font-family: 'Anton Marcador';
+    src: url('assets/fuentes/Anton-latin.woff2') format('woff2');
+    font-weight: 400;
+    font-display: block;
+}
+
+/* --- LIENZO UI ---
+   #lienzo mide lo mismo que la zona segura (en píxeles del diseño de
+   1920×1080, con su escala uniforme): lo que es fondo (llamas, animación de
+   gol, vídeos) ocupa todo; las piezas del marcador van en #lienzo-centro,
+   un 1920×1080 centrado (--ox y --oy los pone actualizarEscala). */
 #lienzo {
     width: 1920px;
     height: 1080px;
@@ -29,6 +40,46 @@ html, body {
     transform-origin: 0 0;
     overflow: hidden;
 }
+#lienzo-centro, .centro { position: absolute; left: var(--ox, 0px); top: var(--oy, 0px); width: 1920px; height: 1080px; }
+
+/* --- EXPLOSIÓN entre estilos (explosion.js): por encima de todo, en toda la zona segura.
+   El mix-blend-mode va en el contenedor, no en el vídeo (si no, se vería negro) --- */
+.fx-capa { position: absolute; z-index: 300; pointer-events: none; overflow: hidden; mix-blend-mode: screen; display: none; }
+.fx-capa.activo { display: block; }
+.fx-centro { position: absolute; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.fx-punto { position: absolute; left: 960px; top: 300px; width: 160px; height: 160px; margin: -80px; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle, #fff 0 7%, #ffd98a 12%, #ff7a1890 24%, #ff3b0030 45%, #0000 68%); }
+.fx-bum { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 28%; opacity: 0; }
+.fx-luz { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 28%, #fff 0 30%, #ffe2a0 60%, #ff9a3c); }
+
+/* --- MARCADOR EN LLAMAS (body.marcador-llamas) --- */
+#marcador-fondo-llamas { position: absolute; inset: 0; background: #000; display: none; }
+body.marcador-llamas #marcador-fondo-llamas { display: block; }
+body.marcador-llamas #fondo-cover { visibility: hidden; }
+.ml-resplandor { position: absolute; left: -200px; right: -200px; bottom: -460px; height: 900px; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, rgba(255,100,20,.45), rgba(190,30,0,.15) 45%, transparent 70%); will-change: opacity; }
+.ml-suelo { position: absolute; left: 0; bottom: 0; width: 100%; height: 356px; object-fit: cover; object-position: 50% 100%; mix-blend-mode: screen;
+    -webkit-mask: linear-gradient(to top, #000 55%, transparent 97%); mask: linear-gradient(to top, #000 55%, transparent 97%); }
+.ml-brasas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+/* Cajas: cada estilo tiene las suyas */
+body:not(.marcador-llamas) .caja-llamas, body.marcador-llamas .caja-verde { display: none !important; }
+body.marcador-llamas #lbl-tiempo { font-family: 'Anton Marcador', sans-serif; font-weight: 400; font-size: 250px; letter-spacing: .02em; margin-top: -8px; }
+body.marcador-llamas #lbl-parte { font-family: 'Anton Marcador', sans-serif; font-weight: 400; font-size: 46px; letter-spacing: .06em; transform: none; }
+body.marcador-llamas #lbl-descuento { font-family: 'Anton Marcador', sans-serif; font-weight: 400; font-size: 64px; letter-spacing: .04em; color: #ffb347; }
+body.marcador-llamas .goleadores-contenido .goleador { font-family: 'Anton Marcador', sans-serif; font-weight: 400; font-size: 34px; letter-spacing: .04em; }
+body.marcador-llamas #escudo-visitante { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba(255,120,30,.5)); }
+body.marcador-llamas #escudo-local { filter: drop-shadow(0 0 22px rgba(255,120,30,.35)); }
+body.marcador-llamas #zona-marcador { display: none; }
+#marcador-llamas { position: absolute; left: 0; right: 0; top: 330px; display: none; justify-content: center; align-items: flex-end; gap: 6px; }
+body.marcador-llamas #marcador-llamas { display: flex; }
+#marcador-llamas .num { display: flex; }
+#marcador-llamas .cif { position: relative; width: 330px; height: 440px; }
+#marcador-llamas .num.dos .cif { margin: 0 -88px; }
+#marcador-llamas .cif video, #marcador-llamas .cif svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#marcador-llamas .cif video { object-fit: cover; mix-blend-mode: screen; }
+#marcador-llamas .cif svg { z-index: 1; }
+#marcador-llamas .gana svg { fill: #fff; }
+#marcador-llamas .pierde svg { fill: #5a524e; }
+#marcador-llamas .guion { width: 110px; height: 34px; background: #fff; margin: 0 18px 150px; border-radius: 2px; }
 
 /* --- CRONÓMETRO --- */
 #zona-cronometro {
@@ -176,7 +227,7 @@ html, body {
 #capa-video {
     position: absolute;
     top: 0; left: 0;
-    width: 1920px; height: 1080px;
+    width: 100%; height: 100%;
     display: none; opacity: 0;
     z-index: 100;
     background: #000;
@@ -232,7 +283,7 @@ body:hover #btn-fullscreen { opacity: 1; }
 #capa-gol {
     position: absolute;
     top: 0; left: 0;
-    width: 1920px; height: 1080px;
+    width: 100%; height: 100%;
     z-index: 90;
     display: none;
     overflow: hidden;
@@ -305,7 +356,16 @@ body:hover #btn-fullscreen { opacity: 1; }
 /* La capa de gol solo existe mientras se ve (display: none el resto del tiempo):
    así sus capas de composición no ocupan memoria con el overlay en reposo */
 #capa-gol, #gol-escena, #gol-texto, #gol-carta, #gol-carta-wrap, #gol-info { will-change: transform, opacity; }
-#gol-particulas { position: absolute; inset: 0; pointer-events: none; }
+#gol-particulas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Celebración con el marcador en llamas: negro y naranja en vez de verde */
+#capa-gol.llamas .gol-fondo {
+    background:
+        radial-gradient(ellipse 60% 55% at 50% 42%, color-mix(in srgb, var(--color-equipo) 24%, transparent) 0%, transparent 70%),
+        radial-gradient(ellipse 80% 40% at 50% 100%, rgba(255,90,10,.28), transparent 70%),
+        rgba(4,2,1,.95);
+}
+#capa-gol.llamas.mixto .gol-fondo { background: radial-gradient(ellipse 60% 55% at 50% 42%, color-mix(in srgb, var(--color-equipo) 18%, transparent) 0%, transparent 70%); }
 
 /* Mixto: el vídeo de celebración va de fondo (desenfocado y oscurecido) y la animación encima */
 #capa-video.mixto { z-index: 80; }
@@ -336,6 +396,7 @@ body.modo-youtube #zona-youtube { display: block; }
 /* Con YouTube en pantalla solo se ven la animación de gol y el vídeo de celebración;
    el marcador se sigue actualizando por debajo */
 body.modo-youtube #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidden; }
+body.modo-youtube #fondo-cover { visibility: hidden; }
 
 #aviso-youtube {
     position: absolute;
@@ -365,21 +426,26 @@ body.modo-youtube #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidde
 
 <!-- Lienzo UI: escala uniforme -->
 <div id="lienzo">
+    <div id="marcador-fondo-llamas"></div>
+    <div id="lienzo-centro">
     <div id="zona-cronometro">
         <div class="caja">
-            <img src="assets/images/caja_cronometro.png" alt="">
+            <img class="caja-verde" src="assets/images/caja_cronometro.png" alt="">
+            <img class="caja-llamas" src="assets/images/caja_cronometro_llamas.png" alt="">
             <span id="lbl-tiempo">00:00</span>
         </div>
     </div>
     <div id="zona-descuento">
         <div class="caja">
-            <img src="assets/images/caja_parte.png" alt="">
+            <img class="caja-verde" src="assets/images/caja_parte.png" alt="">
+            <img class="caja-llamas" src="assets/images/caja_parte_llamas.png" alt="">
             <span id="lbl-descuento">+00:00</span>
         </div>
     </div>
     <div id="zona-parte">
         <div class="caja">
-            <img src="assets/images/caja_parte.png" alt="">
+            <img class="caja-verde" src="assets/images/caja_parte.png" alt="">
+            <img class="caja-llamas" src="assets/images/caja_parte_llamas.png" alt="">
             <span id="lbl-parte">1ª PARTE</span>
         </div>
     </div>
@@ -390,9 +456,11 @@ body.modo-youtube #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidde
         <span class="gol-separador">-</span>
         <span id="lbl-goles-visitante" class="gol-numero">0</span>
     </div>
+    <div id="marcador-llamas"></div>
     <div id="zona-goleadores-local">
         <div class="caja-goleadores">
-            <img class="fondo-caja" src="assets/images/caja_goleador_local.png" alt="">
+            <img class="fondo-caja caja-verde" src="assets/images/caja_goleador_local.png" alt="">
+            <img class="fondo-caja caja-llamas" src="assets/images/caja_goleador_local_llamas.png" alt="">
             <div class="goleadores-clip">
                 <div id="lista-goleadores-local" class="goleadores-contenido"></div>
             </div>
@@ -400,16 +468,18 @@ body.modo-youtube #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidde
     </div>
     <div id="zona-goleadores-visitante">
         <div class="caja-goleadores">
-            <img class="fondo-caja" src="assets/images/caja_goleador_visitante.png" alt="">
+            <img class="fondo-caja caja-verde" src="assets/images/caja_goleador_visitante.png" alt="">
+            <img class="fondo-caja caja-llamas" src="assets/images/caja_goleador_visitante_llamas.png" alt="">
             <div class="goleadores-clip">
                 <div id="lista-goleadores-visitante" class="goleadores-contenido"></div>
             </div>
         </div>
     </div>
+    </div>
     <div id="capa-gol">
         <div class="gol-fondo"></div>
         <canvas id="gol-particulas" width="1920" height="1080"></canvas>
-        <div id="gol-escena">
+        <div class="centro"><div id="gol-escena">
             <div id="gol-texto">GOL</div>
             <div id="gol-carta-wrap"><img id="gol-carta" alt=""></div>
             <div id="gol-info">
@@ -417,7 +487,7 @@ body.modo-youtube #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidde
                 <div id="gol-nombre"></div>
                 <div id="gol-minuto"></div>
             </div>
-        </div>
+        </div></div>
         <div id="gol-flash"></div>
     </div>
     <div id="capa-video">
@@ -441,6 +511,8 @@ import { estadoReloj, formatoTiempo, formatoDescuento } from './reloj.js';
 import { resumenMarcador, normalizarMarcador } from './partido.js';
 import { cartaGrande, normalizarCarta } from './cartas.js';
 import { crearPrevia } from './previa.js';
+import { crearExplosion } from './explosion.js';
+import { crearMarcadorLlamas } from './marcador-llamas.js';
 
 const SEPARADOR = '       ';
 const EDAD_MAXIMA_GOL = 30000;   // un aviso de gol más viejo (p. ej. tras reconectar) no se celebra
@@ -460,8 +532,20 @@ const zonaDescuento = document.getElementById('zona-descuento');
 const lblDescuento = document.getElementById('lbl-descuento');
 const videoEl = document.getElementById('video-gol');
 
+// Medidas de la zona segura en píxeles del diseño (1920×1080 + lo que sobre)
+let areaLogica = { ancho: 1920, alto: 1080, ox: 0, oy: 0 };
+
+// Explosión entre estilos: una sola capa, encima de todo (previa y marcador)
+const fx = crearExplosion(document.body);
+
+// Marcador en llamas: fondo a pantalla completa y cifras de fuego
+const marcadorLlamas = crearMarcadorLlamas({
+    fondo: document.getElementById('marcador-fondo-llamas'),
+    cifras: document.getElementById('marcador-llamas')
+});
+
 // Previa del partido: va debajo del lienzo (así una celebración de gol se ve encima)
-const previa = crearPrevia({ antesDe: lienzo });
+const previa = crearPrevia({ antesDe: lienzo, fx, ocupado: () => celebrando() });
 window.previaOverlay = previa;   // para las pruebas
 
 let ultimoEventoTs = 0;
@@ -532,12 +616,23 @@ function actualizarEscala() {
     avisoYoutube.style.top = (areaY + areaH - 16) + 'px';
     previa.colocar(areaX, areaY, areaW, areaH);
 
+    // El lienzo ocupa toda la zona segura; el diseño de 1920×1080 va centrado
+    // dentro (#lienzo-centro) con escala uniforme, y lo de fondo llena el resto
     const factor = Math.min(areaW / 1920, areaH / 1080);
-    const scaledW = 1920 * factor;
-    const scaledH = 1080 * factor;
+    const ancho = areaW / factor, alto = areaH / factor;
+    areaLogica = { ancho, alto, ox: (ancho - 1920) / 2, oy: (alto - 1080) / 2 };
+    lienzo.style.width = ancho + 'px';
+    lienzo.style.height = alto + 'px';
     lienzo.style.transform = `scale(${factor})`;
-    lienzo.style.left = (areaX + (areaW - scaledW) / 2) + 'px';
-    lienzo.style.top = (areaY + (areaH - scaledH) / 2) + 'px';
+    lienzo.style.left = areaX + 'px';
+    lienzo.style.top = areaY + 'px';
+    lienzo.style.setProperty('--ox', areaLogica.ox + 'px');
+    lienzo.style.setProperty('--oy', areaLogica.oy + 'px');
+    const cv = document.getElementById('gol-particulas');
+    const cw = Math.round(ancho), ch = Math.round(alto);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    fx.colocar(areaX, areaY, areaW, areaH);
+    marcadorLlamas.colocar(ancho, alto);
 }
 
 window.addEventListener('resize', actualizarEscala);
@@ -631,6 +726,7 @@ function aplicarMarcador(datos) {
     ponerTexto(lblGolesLocal, 'golesL', String(r.golesLocal));
     ponerTexto(lblGolesVisitante, 'golesV', String(r.golesVisitante));
     actualizarEscudos(r.golesLocal, r.golesVisitante);
+    marcadorLlamas.ponerResultado(r.golesLocal, r.golesVisitante);
     renderizarGoleadores(listaLocal, r.goleadoresLocal, 'local');
     renderizarGoleadores(listaVisitante, r.goleadoresVisitante, 'visitante');
     const color = (datos && datos.color) || 'white';
@@ -651,7 +747,7 @@ function aplicarPlantilla(datos) {
     const videos = jugadores.filter(usaVideo).map(j => j.videoCelebracion);
     if (datos && datos.videoDefault) videos.push(datos.videoDefault);
     precargarVideos(videos);
-    precargarCartas(jugadores.map(j => j.carta));
+    precargarCartas(jugadores.flatMap(j => [j.carta, j.cartaLlamas]));
     previa.aplicarJugadores(jugadores);
 }
 
@@ -729,6 +825,9 @@ function manejarGolEvento(ev) {
     if (!ev || !ev.ts || ev.ts <= ultimoEventoTs) return;
     ultimoEventoTs = ev.ts;
     if (Date.now() - ev.ts > EDAD_MAXIMA_GOL) return;
+    // Una explosión entre estilos nunca se ve a la vez que una celebración:
+    // si llega un gol en medio, se termina ya (con el cambio de estilo hecho)
+    if (fx.activa) fx.cortar();
     if (ev.cortar) { detenerTodo(); return; }
     detenerTodo();
     if (ev.enPropia) { animarGol(ev); return; }
@@ -796,6 +895,12 @@ const COLORES_EQUIPO = {
     VISITANTE: { principal: '#e6e6e6', glow: 'rgba(255,255,255,.45)', particulas: ['#ffffff', '#e0e0e0', '#bdbdbd', '#9e9e9e', '#757575'] }
 };
 
+// Con el marcador en llamas: negro y naranja en vez de verde
+const COLORES_LLAMAS = {
+    LOCAL:     { principal: '#ff8a1f', glow: 'rgba(255,110,20,.65)', particulas: ['#ff9a3c', '#ffb347', '#ffd98a', '#ff5a1f', '#ffffff'] },
+    VISITANTE: { principal: '#f2f2f2', glow: 'rgba(255,120,40,.5)',  particulas: ['#ffffff', '#ffd98a', '#ff9a3c', '#bdbdbd', '#ff5a1f'] }
+};
+
 // Tres entradas distintas para la carta (se elige una al azar)
 const ENTRADAS_CARTA = [
     { // girando desde abajo
@@ -838,17 +943,22 @@ function despues(ms, fn) { timersGol.push(setTimeout(fn, ms)); }
 function animarGol(ev, alTerminar) {
     detenerAnimacionGol();
     if (ev.enPropia) { animarPropia(ev); return; }
-    const col = COLORES_EQUIPO[ev.lado] || COLORES_EQUIPO.LOCAL;
-    const conCarta = !!ev.carta;
+    // La celebración sale en el estilo que tenga el marcador en este momento
+    const enLlamas = estiloMarcador === 'llamas';
+    const colores = enLlamas ? COLORES_LLAMAS : COLORES_EQUIPO;
+    const col = colores[ev.lado] || colores.LOCAL;
+    const carta = enLlamas && ev.cartaLlamas ? ev.cartaLlamas : ev.carta;
+    const conCarta = !!carta;
     capaGol.style.setProperty('--color-equipo', col.principal);
     capaGol.style.setProperty('--glow-equipo', col.glow);
     capaGol.classList.toggle('con-carta', conCarta);
     capaGol.classList.toggle('en-propia', !!ev.enPropia);
+    capaGol.classList.toggle('llamas', enLlamas);
     golNombre.textContent = ev.nombre || '';
     golMinuto.textContent = ev.minuto || '';
     if (conCarta) {
         golCarta.onerror = () => capaGol.classList.remove('con-carta');
-        golCarta.src = cartaGrande(ev.carta);
+        golCarta.src = cartaGrande(carta);
     }
     capaGol.style.display = 'block';
 
@@ -940,7 +1050,7 @@ function animarPropia(ev) {
     capaGol.style.setProperty('--glow-equipo', 'rgba(0,0,0,0)');
     capaGol.classList.toggle('con-carta', conCarta);
     capaGol.classList.add('en-propia');
-    capaGol.classList.remove('mixto');
+    capaGol.classList.remove('mixto', 'llamas');
     golNombre.textContent = ev.nombre || '';
     golMinuto.textContent = ev.minuto || '';
     if (conCarta) {
@@ -987,7 +1097,7 @@ function detenerAnimacionGol() {
     animsGol.forEach(a => a.cancel()); animsGol = [];
     detenerParticulas();
     capaGol.style.display = 'none';
-    capaGol.classList.remove('mixto', 'en-propia');
+    capaGol.classList.remove('mixto', 'en-propia', 'llamas');
 }
 
 // --- Partículas (canvas) ---
@@ -1026,7 +1136,7 @@ function lanzarPolvo() {
     modoParticulas = 'polvo';
     coloresParticulas = ['#9e9e9e', '#757575', '#bdbdbd', '#616161'];
     for (let i = 0; i < 70; i++) {
-        const p = crearParticula(Math.random() * 1920, Math.random() * 1080, (Math.random() - .5) * 30, 20 + Math.random() * 50, 3 + Math.random() * 3, 2 + Math.random() * 4, 6);
+        const p = crearParticula(xAleatoria(), -areaLogica.oy + Math.random() * areaLogica.alto, (Math.random() - .5) * 30, 20 + Math.random() * 50, 3 + Math.random() * 3, 2 + Math.random() * 4, 6);
         p.tipo = 'circulo'; p.vrot = 0;
         particulas.push(p);
     }
@@ -1041,17 +1151,20 @@ function tickParticulas(ahora) {
     // Chispas que suben desde abajo mientras se ve el nombre
     if (ahora < finEmision && modoParticulas === 'polvo') {
         if (Math.random() < .5) {
-            const p = crearParticula(Math.random() * 1920, -10, (Math.random() - .5) * 30, 30 + Math.random() * 60, 5 + Math.random() * 3, 2 + Math.random() * 4, 6);
+            const p = crearParticula(xAleatoria(), -areaLogica.oy - 10, (Math.random() - .5) * 30, 30 + Math.random() * 60, 5 + Math.random() * 3, 2 + Math.random() * 4, 6);
             p.tipo = 'circulo'; p.vrot = 0;
             particulas.push(p);
         }
     } else if (ahora < finEmision) {
         const n = Math.random() < .5 ? 1 : 2;
         for (let i = 0; i < n; i++) {
-            particulas.push(crearParticula(Math.random() * 1920, 1090, (Math.random() - .5) * 80, -(250 + Math.random() * 450), 1.6 + Math.random() * 1.2, 3 + Math.random() * 6));
+            particulas.push(crearParticula(xAleatoria(), 1090 + areaLogica.oy, (Math.random() - .5) * 80, -(250 + Math.random() * 450), 1.6 + Math.random() * 1.2, 3 + Math.random() * 6));
         }
     }
-    ctxParticulas.clearRect(0, 0, 1920, 1080);
+    // Se dibuja en coordenadas del diseño (1920×1080), desplazadas al centro de la zona
+    ctxParticulas.setTransform(1, 0, 0, 1, 0, 0);
+    ctxParticulas.clearRect(0, 0, canvasParticulas.width, canvasParticulas.height);
+    ctxParticulas.setTransform(1, 0, 0, 1, areaLogica.ox, areaLogica.oy);
     particulas = particulas.filter(p => (p.vida -= dt) > 0);
     for (const p of particulas) {
         if (modoParticulas === 'polvo') {
@@ -1081,8 +1194,11 @@ function tickParticulas(ahora) {
 function detenerParticulas() {
     if (rafParticulas) cancelAnimationFrame(rafParticulas);
     rafParticulas = 0; particulas = []; finEmision = 0;
-    ctxParticulas.clearRect(0, 0, 1920, 1080);
+    ctxParticulas.setTransform(1, 0, 0, 1, 0, 0);
+    ctxParticulas.clearRect(0, 0, canvasParticulas.width, canvasParticulas.height);
 }
+// Una x al azar en todo el ancho de la zona segura (en coordenadas del diseño)
+function xAleatoria() { return -areaLogica.ox + Math.random() * areaLogica.ancho; }
 
 // ============================================================
 //  PRECARGA DE CARTAS: de una en una, con poca prioridad y
@@ -1125,7 +1241,7 @@ function empezarPrecarga() {
     // Si aún no hay plantilla sincronizada, se usan los jugadores del repo
     if (!leerSeccion('plantilla')) {
         fetch('jugadores.json').then(r => r.json()).then(d => {
-            precargarCartas((d.jugadores || []).map(j => j.carta));
+            precargarCartas((d.jugadores || []).flatMap(j => [j.carta, j.cartaLlamas]));
         }).catch(() => {});
     }
     siguienteCarta();
@@ -1249,6 +1365,81 @@ function quitarYouTube() {
 }
 
 // ============================================================
+//  ESTILO DEL MARCADOR: verde, en llamas o alternando
+//  Se cambia con la misma explosión que la previa, y nunca durante una
+//  celebración de gol (espera a que acabe). Si el marcador no está a la vista
+//  (previa o YouTube), el cambio se hace directo, sin explosión.
+// ============================================================
+const ESTILO_POR_DEFECTO = { estilo: 'verde', cada: 5 };
+let cfgEstilo = { ...ESTILO_POR_DEFECTO };
+let estiloMarcador = 'verde';
+let ultimoCambioEstilo = performance.now();
+let cambiandoEstilo = false;
+const registroEstilo = [];   // para las pruebas
+
+function celebrando() {
+    return capaGol.style.display === 'block' || capaVideo.style.display === 'block';
+}
+function marcadorVisible() {
+    const b = document.body.classList;
+    return !b.contains('modo-previa') && !b.contains('modo-youtube');
+}
+// Vídeos y chispas del estilo en llamas: solo con el marcador a la vista
+function actualizarActividadMarcador() {
+    marcadorLlamas.activar(estiloMarcador === 'llamas' && marcadorVisible());
+}
+new MutationObserver(actualizarActividadMarcador).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+function ponerEstiloMarcador(e) {
+    estiloMarcador = e;
+    ultimoCambioEstilo = performance.now();
+    document.body.classList.toggle('marcador-llamas', e === 'llamas');
+    actualizarActividadMarcador();
+    registroEstilo.push({ t: Math.round(performance.now()), estilo: e, celebrando: celebrando() });
+}
+
+function cambiarEstiloMarcador(destino) {
+    if (destino === estiloMarcador || cambiandoEstilo) return;
+    if (celebrando() || fx.activa) return;          // se vuelve a intentar en un segundo
+    if (!marcadorVisible()) { ponerEstiloMarcador(destino); return; }
+    cambiandoEstilo = true;
+    registroEstilo.push({ t: Math.round(performance.now()), explosion: destino, celebrando: celebrando() });
+    const cifras = estiloMarcador === 'llamas' ? document.getElementById('marcador-llamas') : document.getElementById('zona-marcador');
+    fx.explotar({ x: 960, y: 560, encoger: [{ el: cifras }], alDestello: () => ponerEstiloMarcador(destino) })
+        .finally(() => { cambiandoEstilo = false; });
+}
+
+function estiloQueToca() {
+    const e = cfgEstilo.estilo;
+    if (e === 'verde' || e === 'llamas') return e;
+    const cada = Math.max(1, Number(cfgEstilo.cada) || ESTILO_POR_DEFECTO.cada) * 60000;
+    if (performance.now() - ultimoCambioEstilo >= cada) return estiloMarcador === 'verde' ? 'llamas' : 'verde';
+    return estiloMarcador;
+}
+function revisarEstilo() { cambiarEstiloMarcador(estiloQueToca()); }
+setInterval(revisarEstilo, 1000);
+
+let estiloIniciado = false;
+function aplicarEstiloConfig(datos) {
+    const antes = cfgEstilo.estilo;
+    cfgEstilo = { ...ESTILO_POR_DEFECTO, ...(datos || {}) };
+    if (cfgEstilo.estilo === 'alternando' && antes !== 'alternando') ultimoCambioEstilo = performance.now();
+    if (!estiloIniciado) {
+        // Al abrir el overlay, directo al estilo que toca (sin explosión)
+        estiloIniciado = true;
+        if (cfgEstilo.estilo === 'llamas') ponerEstiloMarcador('llamas');
+        return;
+    }
+    revisarEstilo();
+}
+
+window.overlayPruebas = {
+    fx, marcadorLlamas, celebrando, registroEstilo,
+    get estiloMarcador() { return estiloMarcador; },
+    get area() { return areaLogica; }
+};
+
+// ============================================================
 //  INDICADOR DE CONEXIÓN
 // ============================================================
 const indicador = document.getElementById('indicador-conexion');
@@ -1287,6 +1478,8 @@ onSeccion('plantilla', aplicarPlantilla);
 onSeccion('youtube', (datos) => { youtubeDatos = datos; aplicarYouTube(previaActiva ? null : datos); });
 onSeccion('previa', aplicarPrevia);
 onSeccion('crono', aplicarComandoCrono);
+aplicarEstiloConfig(leerSeccion('estiloMarcador'));
+onSeccion('estiloMarcador', aplicarEstiloConfig);
 onGol(manejarGolEvento);
 
 iniciarSync({ rol: 'overlay' });

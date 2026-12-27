@@ -6,7 +6,7 @@
 //  - HTML, JS, jugadores.json: primero la red, pero si en 3 s no contesta
 //    se usa la copia en caché (y la red sigue actualizándola por detrás).
 // ============================================================
-const VERSION = 'marcador-v8';
+const VERSION = 'marcador-v9';
 const CACHE_ASSETS = VERSION + '-assets';
 const CACHE_PAGINAS = VERSION + '-paginas';
 const ESPERA_RED = 3000;
@@ -22,6 +22,9 @@ const PAGINAS = [
     './previa.js',
     './previa-logo.js',
     './previa.css',
+    './explosion.js',
+    './marcador-llamas.js',
+    './marcador-cifras.js',
     './jugadores.json',
     './manifest.json'
 ];
@@ -33,8 +36,15 @@ const ASSETS_PREVIOS = [
     './assets/images/marca-shits-league.png',
     './assets/videos/llamas/bum.mp4',
     './assets/videos/llamas/aviva.mp4',
-    './assets/videos/llamas/med-arde.mp4'
+    './assets/videos/llamas/med-arde.mp4',
+    './assets/videos/llamas/suelo-ancho-arde.mp4',
+    './assets/fuentes/Anton-latin.woff2',
+    './assets/images/caja_cronometro_llamas.png',
+    './assets/images/caja_parte_llamas.png',
+    './assets/images/caja_goleador_local_llamas.png',
+    './assets/images/caja_goleador_visitante_llamas.png'
 ];
+// Los vídeos de las cifras (num-0 … num-9) se guardan la primera vez que arden
 
 self.addEventListener('install', (e) => {
     e.waitUntil((async () => {

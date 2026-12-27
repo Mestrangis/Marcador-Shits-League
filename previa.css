@@ -2,6 +2,9 @@
    PREVIA DEL PARTIDO (overlay)
    Dos estilos: Verde (#previa.tema-verde) y En llamas (#previa.tema-llamas).
    Los colores están en variables: cada estilo define los suyos.
+   #previa-stage mide lo mismo que la zona segura (en píxeles del lienzo de
+   1920×1080, con su escala): lo de fondo ocupa todo; el contenido va en
+   .centro, un 1920×1080 centrado (--ox y --oy los pone previa.js).
    ============================================================ */
 @font-face {
     font-family: 'Rubik Previa';
@@ -52,12 +55,13 @@ body.modo-previa #zona-youtube { display: none; }
 body.modo-previa #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidden; }
 
 #previa-stage {
-    position: absolute;
+    position: absolute; left: 0; top: 0;
     width: 1920px; height: 1080px;
     transform-origin: 0 0;
     overflow: hidden;
     background: var(--previa-fondo);
 }
+#previa .centro { position: absolute; left: var(--ox, 0px); top: var(--oy, 0px); width: 1920px; height: 1080px; }
 /* Fondo de cada estilo (display:none para que el otro no gaste nada) */
 #previa.tema-llamas .solo-verde, #previa.tema-verde .solo-llamas { display: none; }
 #previa-fondo-llamas { position: absolute; inset: 0; }
@@ -67,7 +71,7 @@ body.modo-previa #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidden
     will-change: opacity;
 }
 #previa-fondo-llamas .arriba { position: absolute; inset: 0; background: radial-gradient(circle at 50% 32%, rgba(255,140,40,.16), transparent 45%); }
-#previa-brasas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#previa-brasas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* --- Fondo: rejilla de puntos y halo verde (animaciones CSS; se paran solas con display:none) --- */
 #previa-puntos {
@@ -126,15 +130,6 @@ body.modo-previa #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidden
 #previa-en-llamas { position: absolute; left: 0; width: 1920px; top: 908px; text-align: center; font-size: 30px !important; letter-spacing: .6em !important; color: var(--previa-acento) !important; text-shadow: 0 0 24px rgba(255,110,20,.6) !important; }
 #previa.tema-llamas #previa-sub { top: 975px; }
 
-/* Explosión entre estilos, por encima de todo. El mix-blend-mode va en el
-   contenedor: si fuera en el vídeo, el z-index del contenedor lo aislaría
-   y se vería negro en vez de sumarse. */
-#previa-fx { position: absolute; inset: 0; z-index: 100; pointer-events: none; mix-blend-mode: screen; display: none; }
-#previa-fx.activo { display: block; }
-#previa-punto { position: absolute; left: 960px; top: 300px; width: 160px; height: 160px; margin: -80px; border-radius: 50%; opacity: 0;
-    background: radial-gradient(circle, #fff 0 7%, #ffd98a 12%, #ff7a1890 24%, #ff3b0030 45%, #0000 68%); }
-#previa-bum { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 28%; opacity: 0; }
-#previa-luz { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 28%, #fff 0 30%, #ffe2a0 60%, #ff9a3c); }
 #previa-giro { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
 #previa-giro svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #previa-marca { position: absolute; left: 630px; top: 618px; width: 660px; filter: drop-shadow(0 6px 18px rgba(0,60,20,.3)); }
