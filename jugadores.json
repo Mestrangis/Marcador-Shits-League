@@ -218,6 +218,17 @@
       "dorsal": null,
       "cartaLlamas": "https://res.cloudinary.com/dnd3g3zgm/image/upload/v1798371558/bqhmcm1utyqmpnm4b9up.webp",
       "volumen": 100
+    },
+    {
+      "nombreCorto": "ASDASD",
+      "nombreCompleto": "asdasd",
+      "equipo": "SIN_ASIGNAR",
+      "videoCelebracion": "https://drive.google.com/file/d/1moVp_DJv1aqqXfLUCDBpg4HMyc9Ar7_8/view?usp=sharing",
+      "carta": "https://drive.google.com/file/d/1moVp_DJv1aqqXfLUCDBpg4HMyc9Ar7_8/view?usp=sharing",
+      "celebracion": "animacion",
+      "dorsal": null,
+      "cartaLlamas": "https://drive.google.com/file/d/1moVp_DJv1aqqXfLUCDBpg4HMyc9Ar7_8/view?usp=sharing",
+      "volumen": 100
     }
   ]
 }
