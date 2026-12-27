@@ -6,7 +6,7 @@
 //  - HTML, JS, jugadores.json: primero la red, pero si en 3 s no contesta
 //    se usa la copia en caché (y la red sigue actualizándola por detrás).
 // ============================================================
-const VERSION = 'marcador-v6';
+const VERSION = 'marcador-v7';
 const CACHE_ASSETS = VERSION + '-assets';
 const CACHE_PAGINAS = VERSION + '-paginas';
 const ESPERA_RED = 3000;
@@ -19,8 +19,18 @@ const PAGINAS = [
     './cartas.js',
     './reloj.js',
     './servicios.js',
+    './previa.js',
+    './previa-logo.js',
+    './previa.css',
     './jugadores.json',
     './manifest.json'
+];
+
+// Lo que necesita la previa del overlay: se guarda ya al instalar, para que
+// funcione aunque el ordenador del overlay se quede sin internet
+const ASSETS_PREVIOS = [
+    './assets/fuentes/Rubik-latin.woff2',
+    './assets/images/marca-shits-league.png'
 ];
 
 self.addEventListener('install', (e) => {
@@ -29,6 +39,8 @@ self.addEventListener('install', (e) => {
         // (la caché HTTP del navegador evita descargarlas dos veces)
         const paginas = await caches.open(CACHE_PAGINAS);
         await Promise.all(PAGINAS.map(u => paginas.add(u).catch(() => {})));
+        const assets = await caches.open(CACHE_ASSETS);
+        await Promise.all(ASSETS_PREVIOS.map(u => assets.add(u).catch(() => {})));
         await self.skipWaiting();
     })());
 });

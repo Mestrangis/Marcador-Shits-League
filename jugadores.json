@@ -7,19 +7,22 @@
     "campos_jugador": {
       "nombreCorto": "(OBLIGATORIO) Nombre en mayúsculas que se muestra en el marcador y en los botones del panel. Ej: 'MARCOS'.",
       "nombreCompleto": "(OBLIGATORIO) Nombre completo del jugador. Se usa internamente. Ej: 'Marcos'.",
+      "dorsal": "(OPCIONAL) Número de dorsal del jugador: un número entero (de 0 a 999) o null si no tiene. Ej: 10. Sale en la presentación de alineaciones de la previa del overlay (el dorsal pequeño junto al nombre y el número grande difuminado detrás). Si es null, no sale ningún número. Se edita en el editor de jugadores del panel y se guarda con 'Guardar en el repo'.",
       "equipo": "(OPCIONAL) Equipo preasignado. Valores: 'LOCAL', 'VISITANTE', 'SIN_ASIGNAR'. Por defecto 'SIN_ASIGNAR'. Se puede cambiar desde el panel durante el partido.",
       "videoCelebracion": "(OPCIONAL) URL completa al vídeo de celebración personal (ej: Cloudinary). Se usa según el campo 'celebracion'.",
       "carta": "(OPCIONAL) Ruta a la imagen de la carta del jugador (vertical, fondo transparente), ej: 'assets/cartas/Marcos.webp'. Las cartas de assets/cartas/ están optimizadas (unos 900 px de alto, WebP) y cada una tiene su miniatura con el mismo nombre en assets/cartas/mini/. Los originales a tamaño completo están en cartas-originales/ y la app no los usa. También vale una URL de Cloudinary: el panel y el overlay piden ellos mismos el tamaño adecuado. Se usa en la animación de gol del overlay y en el selector '¿Quién marcó?' del panel. Si es null o se omite, se usa la animación genérica sin carta (o videoCelebracionDefault si tiene URL).",
       "celebracion": "(OPCIONAL) Cómo se celebra su gol en el overlay. Valores: 'animacion' (animación con su carta; es el valor por defecto), 'video' (solo su vídeo de celebración) o 'mixto' (su vídeo de fondo, desenfocado y oscurecido, con el rótulo de la animación encima). Si pone 'video' o 'mixto' pero no tiene videoCelebracion, se usa 'animacion'."
     },
     "como_anadir_jugador": "Lo más fácil es usar la tarjeta 'Jugadores' de PREPARACIÓN en el panel y pulsar 'Guardar en el repo'. A mano: copia un bloque {...} dentro del array 'jugadores' y rellena nombreCorto y nombreCompleto como mínimo; los demás campos son opcionales. Para la carta: lo más fácil es 'Subir carta' en el editor del panel (la reduce y la sube a Cloudinary). A mano: guarda el original en cartas-originales/, crea una versión WebP de unos 900 px de alto en assets/cartas/ y otra de unos 240 px en assets/cartas/mini/ con el mismo nombre, y pon 'assets/cartas/Nombre.webp' en 'carta'. Si sustituyes una carta que ya existía por otra con el mismo nombre, sube también el número de VERSION en sw.js (los dispositivos guardan las imágenes en caché y si no, seguirían viendo la antigua).",
-    "orden_al_marcar_gol": "1) Si es en propia puerta: siempre la animación de 'EN PROPIA PUERTA' (su carta en gris, o la versión genérica en gris si no tiene carta), nunca su vídeo. 2) Si no, según 'celebracion': 'video' o 'mixto' si tiene videoCelebracion; si no, 'animacion'. 3) 'animacion' sin carta: videoCelebracionDefault si tiene URL; si no, la animación genérica."
+    "orden_al_marcar_gol": "1) Si es en propia puerta: siempre la animación de 'EN PROPIA PUERTA' (su carta en gris, o la versión genérica en gris si no tiene carta), nunca su vídeo. 2) Si no, según 'celebracion': 'video' o 'mixto' si tiene videoCelebracion; si no, 'animacion'. 3) 'animacion' sin carta: videoCelebracionDefault si tiene URL; si no, la animación genérica.",
+    "previa": "La pantalla de previa del overlay (botón 'Previa' del panel) presenta a los jugadores que estén en Verde (LOCAL) y en Negro (VISITANTE) según el panel, en el orden de esta lista: primero Verde y luego Negro. Los que estén en SIN_ASIGNAR no salen. Usa 'carta' y 'dorsal' de cada jugador."
   },
   "videoCelebracionDefault": null,
   "jugadores": [
     {
       "nombreCorto": "VICU",
       "nombreCompleto": "Víctor",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Vicu.webp",
@@ -28,6 +31,7 @@
     {
       "nombreCorto": "MARCOS",
       "nombreCompleto": "Marcos",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": "https://res.cloudinary.com/dnd3g3zgm/video/upload/v1782219558/GOL_arxkzt.mp4",
       "carta": "assets/cartas/Marcos.webp",
@@ -36,6 +40,7 @@
     {
       "nombreCorto": "JUNQUERA",
       "nombreCompleto": "Junquera",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Junquera.webp",
@@ -44,6 +49,7 @@
     {
       "nombreCorto": "PABLO",
       "nombreCompleto": "Pablín",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Pablín.webp",
@@ -52,6 +58,7 @@
     {
       "nombreCorto": "ALBERTO",
       "nombreCompleto": "Alberto",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Alberto.webp",
@@ -60,6 +67,7 @@
     {
       "nombreCorto": "CASAS",
       "nombreCompleto": "Pelayo",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Casas.webp",
@@ -68,6 +76,7 @@
     {
       "nombreCorto": "DAVID",
       "nombreCompleto": "David",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/David.webp",
@@ -76,6 +85,7 @@
     {
       "nombreCorto": "ENZO",
       "nombreCompleto": "Enzo",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Enzo.webp",
@@ -84,6 +94,7 @@
     {
       "nombreCorto": "FERNANDO",
       "nombreCompleto": "Fernando",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Fernando.webp",
@@ -92,6 +103,7 @@
     {
       "nombreCorto": "GONZALO",
       "nombreCompleto": "Gonzalo",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": null,
@@ -100,6 +112,7 @@
     {
       "nombreCorto": "JAVI",
       "nombreCompleto": "Javi",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Javi.webp",
@@ -108,6 +121,7 @@
     {
       "nombreCorto": "JORGE",
       "nombreCompleto": "Jorge",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Jorge.webp",
@@ -116,6 +130,7 @@
     {
       "nombreCorto": "MATEO",
       "nombreCompleto": "Mateo",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Mateo.webp",
@@ -124,6 +139,7 @@
     {
       "nombreCorto": "NACHO",
       "nombreCompleto": "Nacho",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Nacho.webp",
@@ -132,6 +148,7 @@
     {
       "nombreCorto": "NICO",
       "nombreCompleto": "Nico",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Nico.webp",
@@ -140,6 +157,7 @@
     {
       "nombreCorto": "PUEBLA",
       "nombreCompleto": "Puebla",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Puebla.webp",
@@ -148,6 +166,7 @@
     {
       "nombreCorto": "LUIS",
       "nombreCompleto": "Luis",
+      "dorsal": null,
       "equipo": "SIN_ASIGNAR",
       "videoCelebracion": null,
       "carta": "assets/cartas/Luis.webp",

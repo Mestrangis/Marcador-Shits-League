@@ -621,6 +621,17 @@ input[type="radio"] { accent-color: var(--green); width: 16px; height: 16px; }
 .p-pantalla button.activo.yt { background: #c4002b; color: #fff; }
 .p-pantalla button.error { color: var(--orange); }
 
+.p-pantalla button.activo.previa { background: var(--green); color: #04140b; }
+
+/* ====== PREVIA ====== */
+.pv-slider { margin: 12px 0 4px; }
+.pv-slider .pv-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; font-weight: 700; color: var(--white); }
+.pv-slider .slider-val { font-size: 13px; color: var(--green); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pv-slider input[type=range] { width: 100%; margin-top: 6px; }
+#card-previa .campo { margin-bottom: 12px; }
+#card-previa .btn-sec { width: 100%; margin: 10px 0 4px; }
+.ed-dorsal { max-width: 120px; }
+
 /* ====== JUGADORES ====== */
 input, textarea { -webkit-user-select: text; user-select: text; }
 .repo-estado {
@@ -778,6 +789,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <symbol id="i-youtube" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 4.5h14a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4zM9.5 8.5v7l6-3.5z"/></symbol>
     <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 2.5 18.5 9H14v6.5h-4V9H5.5zM3.5 17.5h17V21h-17z"/></symbol>
     <symbol id="i-papelera" viewBox="0 0 24 24"><path d="M8.5 2.5h7l1 2H21V7H3V4.5h4.5zM4.5 8.5h15L18.3 21.5H5.7z"/></symbol>
+    <symbol id="i-previa" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.5l9 3.4v6.4c0 5.6-3.8 10.3-9 11.7-5.2-1.4-9-6.1-9-11.7V4.9zM12 4.2L5.5 6.6v4.7c0 4.1 2.7 7.6 6.5 8.9 3.8-1.3 6.5-4.8 6.5-8.9V6.6zM12 7.5l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z"/></symbol>
     <symbol id="i-marcador" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4.5 8.5v7h6v-7zM13.5 8.5v7h6v-7z"/></symbol>
 </svg>
 <script>
@@ -828,6 +840,7 @@ function icono(nombre) {
         <button id="btn-toggle-crono"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg> REANUDAR</button>
         <div class="p-pantalla" role="group" aria-label="Qué se ve en el overlay">
             <button id="btn-pantalla-marcador" class="activo"><svg class="ico" aria-hidden="true"><use href="#i-marcador"/></svg> Marcador</button>
+            <button id="btn-pantalla-previa" class="previa"><svg class="ico" aria-hidden="true"><use href="#i-previa"/></svg> Previa</button>
             <button id="btn-pantalla-youtube" class="yt"><svg class="ico" aria-hidden="true"><use href="#i-youtube"/></svg> YouTube</button>
         </div>
     </div>
@@ -860,6 +873,20 @@ function icono(nombre) {
 <div id="tab-preparacion" class="tab-content">
     <div class="card">
         <button class="btn-abrir-overlay" id="btn-abrir-overlay"><svg class="ico" aria-hidden="true"><use href="#i-pantalla"/></svg> ABRIR OVERLAY</button>
+    </div>
+
+    <div class="card" id="card-previa">
+        <div class="card-title">Previa</div>
+        <label class="campo"><span class="campo-titulo">Subt&iacute;tulo</span>
+            <input class="campo-texto" id="pv-subtitulo" maxlength="60" placeholder="El partido empieza en breve" autocomplete="off" spellcheck="false"></label>
+        <label class="interruptor">
+            <span>Pasar al marcador al empezar</span>
+            <input type="checkbox" id="pv-pasar">
+            <span class="pista"></span>
+        </label>
+        <p class="nota">Al darle a Reanudar por primera vez en el partido, el overlay pasa solo de la previa al marcador.</p>
+        <button class="btn-sec" id="pv-reiniciar"><svg class="ico" aria-hidden="true"><use href="#i-deshacer"/></svg> Volver a empezar las alineaciones</button>
+        <div id="pv-sliders"></div>
     </div>
 
     <div class="card" id="card-youtube">
@@ -999,6 +1026,8 @@ function icono(nombre) {
                     <label class="campo"><span class="campo-titulo">Nombre corto</span><input class="campo-texto" id="ed-corto" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
                     <label class="campo"><span class="campo-titulo">Nombre completo</span><input class="campo-texto" id="ed-completo" maxlength="40" autocomplete="off"></label>
                 </div>
+                <label class="campo"><span class="campo-titulo">Dorsal</span>
+                    <input class="campo-texto ed-dorsal" id="ed-dorsal" type="number" inputmode="numeric" min="0" max="999" placeholder="Sin dorsal" autocomplete="off"></label>
                 <div class="campo">
                     <span class="campo-titulo">Equipo</span>
                     <div class="segmentos" id="ed-equipo">
@@ -1297,12 +1326,26 @@ function normalizarJugador(j, origen) {
         videoCelebracion: j.videoCelebracion || null,
         carta: normalizarCarta(j.carta),
         celebracion: CELEBRACIONES.includes(j.celebracion) ? j.celebracion : 'animacion',
+        dorsal: normalizarDorsal(j.dorsal),
         origen: j.origen || origen || 'nuevo'
     };
 }
 
+// Un número entero (0-999) o null si no tiene
+function normalizarDorsal(v) {
+    if (v === null || v === undefined || String(v).trim() === '') return null;
+    const n = Math.trunc(Number(v));
+    return Number.isFinite(n) && n >= 0 && n <= 999 ? n : null;
+}
+
 function serializarRepo(lista) {
-    return JSON.stringify(lista.map(j => [j.nombreCorto, j.nombreCompleto, j.videoCelebracion || null, j.carta || null, j.celebracion || 'animacion']));
+    // El dorsal solo se añade si lo hay: así las referencias guardadas antes de
+    // existir el campo siguen siendo iguales
+    return JSON.stringify(lista.map(j => {
+        const fila = [j.nombreCorto, j.nombreCompleto, j.videoCelebracion || null, j.carta || null, j.celebracion || 'animacion'];
+        if (j.dorsal !== null && j.dorsal !== undefined) fila.push(j.dorsal);
+        return fila;
+    }));
 }
 
 function hayCambiosSinGuardar() { return serializarRepo(jugadores) !== referenciaRepo; }
@@ -1509,6 +1552,7 @@ function enviarComando(accion, segundosEnPausa, configOverride) {
     comandoCrono = { accion, tsReferencia: Date.now(), segundosEnPausa, config };
     iniciarDisplayLocal();
     publicar('crono', comandoCrono);
+    if (accion === 'arrancar') alEmpezarPartido();
 }
 
 function aplicarComandoCronoLocal(cmd) {
@@ -1666,6 +1710,7 @@ document.getElementById('btn-reset-partido').addEventListener('click', () => {
     if (!confirm('¿Seguro? Esto borra el marcador, los goleadores y los cambios de jugadores que no estén guardados en el repo.')) return;
     marcador = marcadorVacio(marcador.color);
     marcadorCambiado();
+    if (previa.yaEmpezo) cambiarPrevia({ yaEmpezo: false });
     restaurarPlantillaDelRepo();
     jugadoresActualizadosDesdeFuera();
     publicarPlantilla();
@@ -1775,6 +1820,131 @@ document.getElementById('btn-cortar').addEventListener('click', () => {
 // ============================================================
 //  YOUTUBE EN EL OVERLAY
 // ============================================================
+// ============================================================
+//  PREVIA (pantalla del overlay antes del partido)
+//  Va en su propia sección de Ably. Los sliders se envían como mucho
+//  8 veces por segundo y siempre el valor final al soltar.
+// ============================================================
+const PREVIA_DEF = {
+    activa: false, subtitulo: 'El partido empieza en breve', pasarAlEmpezar: true, yaEmpezo: false, reinicio: 0,
+    destacado: 3, entrada: 0.65, vuelo: 250, logo: 20, completas: 10, giro: 10
+};
+const seg = v => Number(v).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' s';
+const PREVIA_SLIDERS = [
+    { clave: 'destacado', texto: 'Jugador destacado en pantalla', min: 1, max: 8, paso: 0.5, fmt: seg },
+    { clave: 'entrada', texto: 'Entrada del jugador', min: 0.2, max: 1.5, paso: 0.05, fmt: seg },
+    { clave: 'vuelo', texto: 'Vuelo de la carta a su hueco', min: 0, max: 1000, paso: 10, fmt: v => v + ' ms' },
+    { clave: 'logo', texto: 'Tiempo del logo en cada vuelta', min: 5, max: 60, paso: 1, fmt: seg },
+    { clave: 'completas', texto: 'Alineaciones completas antes de volver al logo', min: 3, max: 30, paso: 1, fmt: seg },
+    { clave: 'giro', texto: 'Cada cuánto gira el logo', min: 4, max: 30, paso: 1, fmt: seg }
+];
+let previa = { ...PREVIA_DEF, ...(leerSeccion('previa') || {}) };
+let youtubeListo = false;   // la parte de YouTube se inicia más abajo
+const arrastrandoPrevia = new Set();
+const pvSubtitulo = document.getElementById('pv-subtitulo');
+const pvPasar = document.getElementById('pv-pasar');
+const pvReiniciar = document.getElementById('pv-reiniciar');
+let ultimoEnvioPrevia = 0;
+let temporizadorPrevia = null;
+
+function enviarPrevia() {
+    clearTimeout(temporizadorPrevia); temporizadorPrevia = null;
+    ultimoEnvioPrevia = performance.now();
+    publicar('previa', { ...previa });
+}
+function programarEnvioPrevia() {
+    if (temporizadorPrevia) return;
+    const espera = INTERVALO_PANTALLA - (performance.now() - ultimoEnvioPrevia);
+    if (espera <= 0) enviarPrevia();
+    else temporizadorPrevia = setTimeout(enviarPrevia, espera);
+}
+// Cambia la previa y la publica (al momento o limitado, para sliders y texto)
+function cambiarPrevia(cambio, limitado) {
+    if (!estaSincronizado()) { pintarPrevia(); return false; }
+    Object.assign(previa, cambio);
+    pintarPrevia();
+    if (limitado) programarEnvioPrevia(); else enviarPrevia();
+    return true;
+}
+
+(function crearSlidersPrevia() {
+    const cont = document.getElementById('pv-sliders');
+    PREVIA_SLIDERS.forEach(s => {
+        const fila = document.createElement('div');
+        fila.className = 'pv-slider';
+        fila.innerHTML = `<label class="pv-cab" for="pv-${s.clave}"><span>${s.texto}</span><span class="slider-val" id="pv-${s.clave}-val"></span></label>
+            <input type="range" id="pv-${s.clave}" min="${s.min}" max="${s.max}" step="${s.paso}">`;
+        cont.appendChild(fila);
+        const slider = fila.querySelector('input');
+        const val = fila.querySelector('.slider-val');
+        const soltar = () => arrastrandoPrevia.delete(s.clave);
+        slider.addEventListener('pointerdown', () => arrastrandoPrevia.add(s.clave));
+        slider.addEventListener('touchstart', () => arrastrandoPrevia.add(s.clave), { passive: true });
+        ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(ev => slider.addEventListener(ev, soltar));
+        slider.addEventListener('input', () => {
+            const v = Number(slider.value);
+            val.textContent = s.fmt(v);
+            if (!cambiarPrevia({ [s.clave]: v }, true)) arrastrandoPrevia.delete(s.clave);
+        });
+        slider.addEventListener('change', () => {
+            arrastrandoPrevia.delete(s.clave);
+            cambiarPrevia({ [s.clave]: Number(slider.value) });
+        });
+    });
+})();
+
+function pintarPrevia() {
+    PREVIA_SLIDERS.forEach(s => {
+        if (arrastrandoPrevia.has(s.clave)) return;
+        const v = previa[s.clave];
+        document.getElementById('pv-' + s.clave).value = v;
+        document.getElementById('pv-' + s.clave + '-val').textContent = s.fmt(v);
+    });
+    if (document.activeElement !== pvSubtitulo) pvSubtitulo.value = previa.subtitulo || '';
+    pvPasar.checked = previa.pasarAlEmpezar !== false;
+    pvReiniciar.disabled = !previa.activa;
+    pvReiniciar.title = previa.activa ? '' : 'La previa no se está mostrando';
+    if (youtubeListo) actualizarUIYouTube();
+}
+
+pvSubtitulo.addEventListener('input', () => cambiarPrevia({ subtitulo: pvSubtitulo.value }, true));
+pvSubtitulo.addEventListener('change', () => cambiarPrevia({ subtitulo: pvSubtitulo.value.trim() }));
+pvPasar.addEventListener('change', () => cambiarPrevia({ pasarAlEmpezar: pvPasar.checked }));
+pvReiniciar.addEventListener('click', () => {
+    if (!previa.activa || !puedeTocar()) return;
+    cambiarPrevia({ reinicio: Date.now() });
+    mostrarToast('Alineaciones desde el primer jugador', 'ok');
+});
+
+onSeccion('previa', (datos) => {
+    const nuevo = { ...PREVIA_DEF, ...(datos || {}) };
+    // Lo que se está tocando aquí no lo mueve lo que llega de fuera
+    arrastrandoPrevia.forEach(k => { nuevo[k] = previa[k]; });
+    if (document.activeElement === pvSubtitulo) nuevo.subtitulo = previa.subtitulo;
+    previa = nuevo;
+    pintarPrevia();
+});
+
+// Primera vez que se da a Reanudar en el partido: de la previa al marcador
+function alEmpezarPartido() {
+    if (previa.yaEmpezo) return;
+    const cambio = { yaEmpezo: true };
+    if (previa.activa && previa.pasarAlEmpezar !== false) cambio.activa = false;
+    cambiarPrevia(cambio);
+}
+
+function verMarcador() {
+    if (!puedeTocar()) return;
+    if (previa.activa) cambiarPrevia({ activa: false });
+    if (youtube.activo) volverAlMarcador();
+}
+function verPrevia() {
+    if (previa.activa || !puedeTocar()) return;
+    if (youtube.activo) volverAlMarcador();
+    cambiarPrevia({ activa: true });
+}
+pintarPrevia();
+
 const YT_RECIENTES_KEY = 'marcador-youtube-recientes';
 let youtube = leerSeccion('youtube') || { activo: false, url: null, videoId: null, listId: null, ts: 0 };
 let ytError = null;
@@ -1835,18 +2005,20 @@ function ponerTituloReciente(url, titulo) {
 }
 
 function actualizarUIYouTube() {
-    const enYoutube = youtube.activo;
+    const enPrevia = !!previa.activa;
+    const enYoutube = youtube.activo && !enPrevia;
     ytEstadoEl.classList.toggle('youtube', enYoutube && !ytError);
     ytEstadoEl.classList.toggle('error', enYoutube && !!ytError);
-    ytEstadoEl.querySelector('.texto').textContent = !enYoutube
-        ? 'En el overlay: Marcador'
+    ytEstadoEl.querySelector('.texto').textContent = enPrevia ? 'En el overlay: Previa'
+        : !enYoutube ? 'En el overlay: Marcador'
         : ytError ? 'YouTube no se puede mostrar (se ve el marcador)'
         : 'En el overlay: YouTube' + (ytTitulo ? ' — ' + ytTitulo : '');
     document.getElementById('btn-yt-volver').disabled = !enYoutube;
     ytErrorEl.textContent = ytError || '';
     ytErrorEl.classList.toggle('visible', !!ytError);
 
-    document.getElementById('btn-pantalla-marcador').classList.toggle('activo', !enYoutube);
+    document.getElementById('btn-pantalla-marcador').classList.toggle('activo', !enYoutube && !enPrevia);
+    document.getElementById('btn-pantalla-previa').classList.toggle('activo', enPrevia);
     const btnYt = document.getElementById('btn-pantalla-youtube');
     btnYt.classList.toggle('activo', enYoutube && !ytError);
     btnYt.classList.toggle('error', enYoutube && !!ytError);
@@ -1883,6 +2055,7 @@ function mostrarYouTube(url) {
     url = datos.videoId
         ? 'https://youtu.be/' + datos.videoId + (datos.listId ? '?list=' + datos.listId : '')
         : 'https://www.youtube.com/playlist?list=' + datos.listId;
+    if (previa.activa) cambiarPrevia({ activa: false });
     youtube = { activo: true, url, videoId: datos.videoId, listId: datos.listId, ts: Date.now() };
     ytError = null;
     const r = leerRecientes().find(x => x.url === url);
@@ -1916,9 +2089,10 @@ document.getElementById('btn-yt-mostrar').addEventListener('click', () => mostra
 ytInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { ytInput.blur(); mostrarYouTube(ytInput.value); } });
 document.getElementById('btn-yt-volver').addEventListener('click', volverAlMarcador);
 
-document.getElementById('btn-pantalla-marcador').addEventListener('click', volverAlMarcador);
+document.getElementById('btn-pantalla-marcador').addEventListener('click', verMarcador);
+document.getElementById('btn-pantalla-previa').addEventListener('click', verPrevia);
 document.getElementById('btn-pantalla-youtube').addEventListener('click', () => {
-    if (youtube.activo) return;
+    if (youtube.activo) { if (previa.activa && puedeTocar()) cambiarPrevia({ activa: false }); return; }
     const url = youtube.url || (leerRecientes()[0] || {}).url;
     if (url) { ytInput.value = url; mostrarYouTube(url); return; }
     // Aún no hay ningún enlace: ir a Preparación para pegar uno
@@ -1943,6 +2117,7 @@ onAviso((aviso) => {
     }
 });
 
+youtubeListo = true;
 actualizarUIYouTube();
 
 // ============================================================
@@ -2064,7 +2239,9 @@ function refrescarListaJugadores() {
         const etqs = document.createElement('span');
         etqs.className = 'etiquetas';
         const eq = j.equipo === 'LOCAL' ? ['verde', 'Verde'] : j.equipo === 'VISITANTE' ? ['negro', 'Negro'] : ['', 'Sin equipo'];
-        etqs.innerHTML = `<span class="etq ${eq[0]}">${eq[1]}</span><span class="etq">${NOMBRE_CELEBRACION[celebracionEfectiva(j)]}</span>`
+        etqs.innerHTML = `<span class="etq ${eq[0]}">${eq[1]}</span>`
+            + (j.dorsal !== null && j.dorsal !== undefined ? `<span class="etq">#${j.dorsal}</span>` : '')
+            + `<span class="etq">${NOMBRE_CELEBRACION[celebracionEfectiva(j)]}</span>`
             + (j.origen === 'nuevo' ? '<span class="etq nuevo">Nuevo</span>' : '');
         datos.append(nombre, etqs);
         b.append(mini, datos);
@@ -2129,7 +2306,8 @@ async function guardarEnRepo() {
             equipo: j.equipoRepo || 'SIN_ASIGNAR',
             videoCelebracion: j.videoCelebracion || null,
             carta: j.carta || null,
-            celebracion: j.celebracion || 'animacion'
+            celebracion: j.celebracion || 'animacion',
+            dorsal: normalizarDorsal(j.dorsal)
         }));
         await guardarJugadoresEnRepo(datos => ({ ...datos, jugadores: lista }), 'Editar jugadores desde el panel');
         jugadores.forEach(j => { j.origen = 'repo'; });
@@ -2170,6 +2348,7 @@ const edCorto = document.getElementById('ed-corto');
 const edCompleto = document.getElementById('ed-completo');
 const edCarta = document.getElementById('ed-carta');
 const edVideo = document.getElementById('ed-video');
+const edDorsal = document.getElementById('ed-dorsal');
 const edCartaImg = document.getElementById('ed-carta-img');
 const edCartaVacia = document.getElementById('ed-carta-vacia');
 const edGaleria = document.getElementById('ed-galeria');
@@ -2207,6 +2386,7 @@ function pintarEditor() {
     if (document.activeElement !== edCompleto) edCompleto.value = j.nombreCompleto;
     if (document.activeElement !== edCarta) edCarta.value = j.carta || '';
     if (document.activeElement !== edVideo) edVideo.value = j.videoCelebracion || '';
+    if (document.activeElement !== edDorsal) edDorsal.value = j.dorsal === null || j.dorsal === undefined ? '' : j.dorsal;
     document.querySelectorAll('#ed-equipo button').forEach(b => b.classList.toggle('activo', b.dataset.v === j.equipo));
     document.querySelectorAll('#ed-celebracion button').forEach(b => b.classList.toggle('activo', b.dataset.v === j.celebracion));
     document.getElementById('ed-nota-celebracion').textContent =
@@ -2262,6 +2442,11 @@ edCorto.addEventListener('change', () => aplicarCambio({ nombreCorto: edCorto.va
 edCompleto.addEventListener('change', () => aplicarCambio({ nombreCompleto: edCompleto.value.trim() }));
 edCarta.addEventListener('change', () => aplicarCambio({ carta: edCarta.value.trim() || null }));
 edVideo.addEventListener('change', () => aplicarCambio({ videoCelebracion: edVideo.value.trim() || null }));
+edDorsal.addEventListener('change', () => {
+    const d = normalizarDorsal(edDorsal.value);
+    if (edDorsal.value.trim() !== '' && d === null) { edError.textContent = 'El dorsal tiene que ser un número entre 0 y 999.'; edDorsal.value = editando && editando.dorsal !== null ? editando.dorsal : ''; return; }
+    aplicarCambio({ dorsal: d });
+});
 document.querySelectorAll('#ed-equipo button').forEach(b => b.addEventListener('click', () => aplicarCambio({ equipo: b.dataset.v })));
 document.querySelectorAll('#ed-celebracion button').forEach(b => b.addEventListener('click', () => aplicarCambio({ celebracion: b.dataset.v })));
 document.getElementById('ed-quitar-carta').addEventListener('click', () => aplicarCambio({ carta: null }));
@@ -2275,6 +2460,7 @@ document.getElementById('ed-anadir').addEventListener('click', () => {
     j.nombreCompleto = edCompleto.value.trim() || v.nombre.charAt(0) + v.nombre.slice(1).toLowerCase();
     j.carta = normalizarCarta(edCarta.value.trim() || null);
     j.videoCelebracion = edVideo.value.trim() || null;
+    j.dorsal = normalizarDorsal(edDorsal.value);
     jugadores.push(j);
     editandoNuevo = false;
     edCorto.value = j.nombreCorto;

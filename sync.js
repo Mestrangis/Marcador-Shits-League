@@ -31,7 +31,7 @@ const STORAGE_KEY = 'marcador-estado-v2';
 const STORAGE_KEY_V1 = 'marcador-estado';
 const ESPERA_RESPUESTA = 4000;   // sin respuesta en este tiempo → copia local
 
-export const SECCIONES = ['marcador', 'plantilla', 'pantalla', 'youtube', 'crono'];
+export const SECCIONES = ['marcador', 'plantilla', 'pantalla', 'youtube', 'crono', 'previa'];
 export const CLIENTE_ID = 'c' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 9);
 
 const FUSIONES = { marcador: fusionarMarcador };

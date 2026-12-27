@@ -1,0 +1,156 @@
+/* ============================================================
+   PREVIA DEL PARTIDO (overlay)
+   Estilo «Oscuro con letras de la liga» y logo «Todo blanco».
+   Los colores están en variables: un estilo nuevo (p. ej. «en llamas»)
+   solo tiene que definir otra clase .tema-… con sus valores.
+   ============================================================ */
+@font-face {
+    font-family: 'Rubik Previa';
+    src: url('assets/fuentes/Rubik-latin.woff2') format('woff2');
+    font-weight: 700 900;
+    font-display: block;
+}
+
+#previa {
+    --previa-fondo: #06140D;
+    --previa-acento: #1FE065;          /* «alineaciones», dorsal pequeño */
+    --previa-liga: #08F454;            /* borde del equipo Verde */
+    --previa-texto: #fff;
+    --previa-puntos: rgba(232,251,239,.07);
+    --previa-halo: rgba(31,224,101,.16);
+    --previa-halo-suave: rgba(31,224,101,.05);
+    --previa-halo-logo: rgba(31,224,101,.35);
+    --previa-halo-logo-suave: rgba(31,224,101,.08);
+    --previa-sombra: rgba(0,60,20,.35);
+    --previa-velo: rgba(4,14,9,.86);
+    --previa-dorsal: rgba(255,255,255,.12);
+    --previa-negro: #0b0b0b;
+    --previa-hueco-1: #17382a;         /* jugador sin carta */
+    --previa-hueco-2: #0a1d13;
+    --previa-letra: 'Aharoni', 'Rubik Previa', sans-serif;
+
+    position: absolute;
+    display: none;
+    overflow: hidden;
+    background: var(--previa-fondo);
+    color: var(--previa-texto);
+}
+body.modo-previa #previa { display: block; }
+body.modo-previa #zona-youtube { display: none; }
+body.modo-previa #lienzo > :not(#capa-gol):not(#capa-video) { visibility: hidden; }
+
+#previa-stage {
+    position: absolute;
+    width: 1920px; height: 1080px;
+    transform-origin: 0 0;
+    overflow: hidden;
+}
+
+/* --- Fondo: rejilla de puntos y halo verde (animaciones CSS; se paran solas con display:none) --- */
+#previa-puntos {
+    position: absolute; inset: -200px;
+    background-image: radial-gradient(var(--previa-puntos) 1.5px, transparent 1.6px);
+    background-size: 48px 48px;
+    will-change: transform;
+    animation: previa-puntos 24s linear infinite;
+}
+/* 144 y 96 son múltiplos de 48: el bucle no se nota */
+@keyframes previa-puntos { to { transform: translate(-144px, -96px); } }
+
+#previa-halo-x { position: absolute; left: 260px; top: -160px; will-change: transform; animation: previa-halo-x 12.6s ease-in-out infinite alternate; }
+#previa-halo {
+    width: 1400px; height: 1400px; border-radius: 50%;
+    background: radial-gradient(circle, var(--previa-halo) 0%, var(--previa-halo-suave) 35%, transparent 65%);
+    will-change: transform;
+    animation: previa-halo-y 15.7s ease-in-out infinite alternate;
+}
+@keyframes previa-halo-x { from { transform: translateX(-180px); } to { transform: translateX(180px); } }
+@keyframes previa-halo-y { from { transform: translateY(80px); } to { transform: translateY(-80px); } }
+
+/* --- Textos --- */
+#previa .kick {
+    font-family: var(--previa-letra); font-weight: 700;
+    font-size: 18px; letter-spacing: .3em; text-transform: uppercase; white-space: nowrap;
+    color: var(--previa-texto);
+    text-shadow: 0 2px 8px var(--previa-sombra);
+}
+#previa .big {
+    font-family: var(--previa-letra); font-weight: 900;
+    text-transform: uppercase; line-height: 1; white-space: nowrap; letter-spacing: .01em;
+    color: var(--previa-texto);
+    text-shadow: 0 6px 24px var(--previa-sombra);
+}
+#previa .g { color: var(--previa-acento); }
+
+/* --- Escenas --- */
+#previa .escena { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility 0s linear .8s; }
+#previa .escena.visible { opacity: 1; visibility: visible; transition: opacity .8s ease; }
+
+/* --- Escena del logo --- */
+#previa-logo-halo {
+    position: absolute; width: 1100px; height: 1100px; left: 410px; top: -270px; border-radius: 50%;
+    background: radial-gradient(circle, var(--previa-halo-logo) 0%, var(--previa-halo-logo-suave) 40%, transparent 68%);
+    will-change: opacity;
+}
+#previa-logo3d { position: absolute; left: 688px; top: 30px; width: 544px; height: 543px; perspective: 1600px; transform: scale(.92); }
+#previa-giro { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+#previa-giro svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#previa-marca { position: absolute; left: 630px; top: 618px; width: 660px; filter: drop-shadow(0 6px 18px rgba(0,60,20,.3)); }
+#previa-sub { position: absolute; left: 0; width: 1920px; top: 950px; text-align: center; font-size: 26px !important; }
+
+/* --- Escena de alineaciones --- */
+#previa-ali-titulo { position: absolute; left: 0; width: 1920px; top: 60px; text-align: center; opacity: 0; transform: translateY(-30px); transition: opacity .6s ease, transform .6s ease; }
+#previa-ali-titulo.visible { opacity: 1; transform: none; }
+#previa-ali-titulo .big { font-size: 84px; margin-top: 8px; }
+#previa .eq { position: absolute; top: 205px; width: 960px; text-align: center; opacity: 0; transition: opacity .5s ease, transform .5s ease; }
+#previa .eq .big { display: inline-block; padding: 6px 30px 4px; border-radius: 10px; font-size: 46px; }
+#previa .eq.verde { left: 0; transform: translateX(-60px); }
+#previa .eq.verde .big { background: rgba(8,244,84,.12); border: 3px solid var(--previa-liga); color: var(--previa-liga); }
+#previa .eq.negro { left: 960px; transform: translateX(60px); }
+#previa .eq.negro .big { background: var(--previa-negro); border: 3px solid var(--previa-texto); }
+#previa .eq.visible { opacity: 1; transform: none; }
+
+#previa .carta {
+    position: absolute;
+    background-size: contain; background-repeat: no-repeat; background-position: center;
+    filter: drop-shadow(0 10px 16px rgba(0,0,0,.5));
+    opacity: 0; z-index: 5;
+    will-change: transform, opacity;
+}
+#previa .carta.encima { z-index: 30; }
+/* Jugador sin carta: hueco con forma de carta y su nombre */
+#previa .carta.sin-carta {
+    filter: none;
+    display: flex; align-items: center; justify-content: center;
+    border: 3px solid rgba(255,255,255,.4);
+    border-radius: 14% / 12%;
+    background: linear-gradient(160deg, var(--previa-hueco-1), var(--previa-hueco-2));
+}
+#previa .carta.sin-carta span {
+    font-family: var(--previa-letra); font-weight: 900; text-transform: uppercase;
+    color: var(--previa-texto); text-align: center; line-height: 1.05;
+    padding: 0 8%; overflow-wrap: anywhere;
+}
+
+#previa-vs {
+    position: absolute; left: 860px; width: 200px; top: 470px; text-align: center;
+    font-family: var(--previa-letra); font-weight: 900; font-size: 130px;
+    color: var(--previa-texto); text-shadow: 0 8px 30px rgba(0,60,20,.45);
+    opacity: 0; transform: scale(2.2);
+}
+#previa-vs.visible { animation: previa-vs .5s cubic-bezier(.2,1.6,.4,1) forwards; }
+@keyframes previa-vs { to { opacity: 1; transform: scale(1); } }
+
+/* --- Jugador destacado --- */
+#previa-dest { position: absolute; inset: 0; z-index: 20; opacity: 0; pointer-events: none; }
+#previa-dest .velo { position: absolute; inset: 0; background: var(--previa-velo); }
+#previa-dorsal {
+    position: absolute; right: -40px; top: 40px;
+    font-family: var(--previa-letra); font-weight: 900; font-size: 1000px; line-height: 1;
+    color: var(--previa-dorsal); filter: blur(5px); white-space: nowrap;
+    will-change: transform;
+}
+#previa-dest .info { position: absolute; left: 1000px; top: 360px; opacity: 0; }
+#previa-dest .info .kick { font-size: 24px; }
+#previa-dest .info .nombre { font-size: 190px; margin-top: 14px; }
+#previa-dest .info .num { font-size: 60px; margin-top: 24px; color: var(--previa-acento); }

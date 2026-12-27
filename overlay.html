@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Marcador Público</title>
+<link rel="stylesheet" href="previa.css">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -439,6 +440,7 @@ import { iniciarSync, leerSeccion, onSeccion, onGol, onConexionCambiada, publica
 import { estadoReloj, formatoTiempo, formatoDescuento } from './reloj.js';
 import { resumenMarcador, normalizarMarcador } from './partido.js';
 import { cartaGrande, normalizarCarta } from './cartas.js';
+import { crearPrevia } from './previa.js';
 
 const SEPARADOR = '       ';
 const EDAD_MAXIMA_GOL = 30000;   // un aviso de gol más viejo (p. ej. tras reconectar) no se celebra
@@ -457,6 +459,10 @@ const capaVideo = document.getElementById('capa-video');
 const zonaDescuento = document.getElementById('zona-descuento');
 const lblDescuento = document.getElementById('lbl-descuento');
 const videoEl = document.getElementById('video-gol');
+
+// Previa del partido: va debajo del lienzo (así una celebración de gol se ve encima)
+const previa = crearPrevia({ antesDe: lienzo });
+window.previaOverlay = previa;   // para las pruebas
 
 let ultimoEventoTs = 0;
 let pantallaConfig = leerSeccion('pantalla');
@@ -524,6 +530,7 @@ function actualizarEscala() {
     zonaYoutube.style.height = areaH + 'px';
     avisoYoutube.style.left = (areaX + 16) + 'px';
     avisoYoutube.style.top = (areaY + areaH - 16) + 'px';
+    previa.colocar(areaX, areaY, areaW, areaH);
 
     const factor = Math.min(areaW / 1920, areaH / 1080);
     const scaledW = 1920 * factor;
@@ -645,6 +652,7 @@ function aplicarPlantilla(datos) {
     if (datos && datos.videoDefault) videos.push(datos.videoDefault);
     precargarVideos(videos);
     precargarCartas(jugadores.map(j => j.carta));
+    previa.aplicarJugadores(jugadores);
 }
 
 function renderizarGoleadores(contenedor, lista, lado) {
@@ -1262,12 +1270,22 @@ onConexionCambiada((st) => {
 aplicarMarcador(leerSeccion('marcador'));
 aplicarComandoCrono(leerSeccion('crono'));
 aplicarPlantilla(leerSeccion('plantilla'));
-if (leerSeccion('youtube')) aplicarYouTube(leerSeccion('youtube'));
+
+// Qué se ve: la previa manda sobre YouTube (el panel nunca deja las dos activas)
+let youtubeDatos = leerSeccion('youtube');
+let previaActiva = false;
+function aplicarPrevia(datos) {
+    previaActiva = !!(datos && datos.activa);
+    previa.aplicarConfig(datos);
+    aplicarYouTube(previaActiva ? null : youtubeDatos);
+}
+aplicarPrevia(leerSeccion('previa'));
 
 onSeccion('marcador', aplicarMarcador);
 onSeccion('pantalla', aplicarPantalla);
 onSeccion('plantilla', aplicarPlantilla);
-onSeccion('youtube', aplicarYouTube);
+onSeccion('youtube', (datos) => { youtubeDatos = datos; aplicarYouTube(previaActiva ? null : datos); });
+onSeccion('previa', aplicarPrevia);
 onSeccion('crono', aplicarComandoCrono);
 onGol(manejarGolEvento);
 
